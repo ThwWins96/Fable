@@ -155,8 +155,22 @@ const store_1 = require("./store");
 const model_1 = require("./model");
 const icons_1 = require("./icons");
 const graph_1 = require("./graph");
-const tabs = [['doc', 'file-text', 'Документ'], ['graph', 'workflow', 'Сюжет'], ['map', 'map', 'Карта'], ['timeline', 'calendar-days', 'Хронология'], ['table', 'table-2', 'База данных']];
-const blocks = [['text', 'align-left', 'Текст'], ['h1', 'heading-1', 'Заголовок 1'], ['h2', 'heading-2', 'Заголовок 2'], ['h3', 'heading-3', 'Заголовок 3'], ['check', 'list-checks', 'Чек-лист'], ['table', 'table-2', 'Таблица'], ['quote', 'quote', 'Цитата'], ['read', 'book-open', 'Для игроков'], ['secret', 'lock', 'Секрет мастера']];
+const tabs = [['wiki','book-open','Энциклопедия'],['doc', 'file-text', 'Документ'], ['graph', 'workflow', 'Сюжет'], ['map', 'map', 'Карта'], ['timeline', 'calendar-days', 'Хронология'], ['table', 'table-2', 'База данных']];
+const blocks = [['text', 'align-left', 'Текст'], ['h1', 'heading-1', 'Заголовок 1'], ['h2', 'heading-2', 'Заголовок 2'], ['h3', 'heading-3', 'Заголовок 3'], ['check', 'list-checks', 'Чек-лист'], ['table', 'table-2', 'Таблица'], ['quote', 'quote', 'Цитата'], ['read', 'book-open', 'Для игроков'], ['secret', 'lock', 'Секрет мастера'],['bullet','list-checks','Маркированный список'],['numbered','list-checks','Нумерованный список'],['callout','info','Заметка / выноска'],['toggle','chevron-down','Сворачиваемый раздел'],['code','terminal','Код'],['divider','minus','Разделитель']];
+const wikiTemplates = [
+ {id:'character',name:'Персонаж — биография',kind:'Персонаж',sections:['Внешность и характер','Происхождение','Мотивация','Отношения','Сюжетная арка'],fields:{'Возраст':'number','Роль':'text','Жив':'checkbox'}},
+ {id:'place',name:'Локация — путеводитель',kind:'Локация',sections:['Обзор','География','История','Население','Важные места'],fields:{'Регион':'relation','Население':'number','Климат':'text'}},
+ {id:'faction',name:'Фракция — досье',kind:'Фракция',sections:['Идеология','Структура','История','Союзники и противники','Цели'],fields:{'Штаб':'relation','Численность':'number'}},
+ {id:'quest',name:'Квест — сценарий',kind:'Квест',sections:['Завязка','Цели','Варианты действий','Последствия','Награды'],fields:{'Связанный персонаж':'relation','Срок':'date'}},
+ {id:'event',name:'Событие — хроника',kind:'Событие',sections:['Предыстория','Ход событий','Последствия'],fields:{'Место':'relation','Дата':'date'}},
+ {id:'lore',name:'Лор — энциклопедическая статья',kind:'Заметка',sections:['Определение','История','Особенности','Связанные понятия'],fields:{'Источник':'text','Канон':'checkbox'}},
+ {id:'session',name:'Сессия — подготовка',kind:'Сессия',sections:['Краткое содержание','Сцены','Персонажи','Итоги','Следующие шаги'],fields:{'Дата сессии':'date'}},
+ {id:'item',name:'Предмет — описание',kind:'Предмет',sections:['Описание','Происхождение','Свойства','История'],fields:{'Владелец':'relation'}}
+];
+const wikiTypes=[['text','Текст'],['number','Число'],['date','Дата'],['checkbox','Флажок'],['select','Список'],['relation','Связь с карточкой']];
+const wikiWords=q=>String(q||'').trim().toLocaleLowerCase('ru').split(/\s+/).filter(Boolean);
+const wikiPublic=(e,safe)=>!safe?e:{...e,blocks:e.blocks.filter(b=>b.type!=='secret'),fields:Object.fromEntries(Object.entries(e.fields||{}).filter(([k])=>!['Команды','Лут','Последствия'].includes(k)))};
+const wikiScore=(e,q)=>{const words=wikiWords(q),name=e.name.toLocaleLowerCase('ru'),tags=(e.tags||'').toLocaleLowerCase('ru'),body=[e.summary,e.kind,e.status,e.arc,...e.blocks.map(b=>b.type==='image'?'':b.text),...Object.keys(e.fields||{}),...Object.values(e.fields||{})].join(' ').toLocaleLowerCase('ru');if(!words.every(w=>name.includes(w)||tags.includes(w)||body.includes(w)))return -1;return words.reduce((n,w)=>n+(name===w?50:name.startsWith(w)?25:name.includes(w)?15:tags.includes(w)?8:1),0);};
 const defaultText = (t) => t === 'table' ? 'Колонка 1 | Колонка 2\n--- | ---\nЗначение | Значение' : t === 'check' ? '[ ] Новый пункт' : '';
 const button = (label, icon, fn, cls = '') => react_1.default.createElement("button", { className: 'btn ' + cls, onClick: fn },
     react_1.default.createElement(icons_1.Icon, { name: icon }),
@@ -188,23 +202,23 @@ class TextBlock extends react_1.default.Component {
             this.setState({ menu: '', query: '' });
             (_a = this.input) === null || _a === void 0 ? void 0 : _a.focus();
             return;
-        } const before = b.text.slice(0, cursor); const at = Math.max(before.lastIndexOf('[['), before.lastIndexOf('@')); const text = b.text.slice(0, at) + '[[' + v.name + ']]' + b.text.slice(cursor); save(text); this.setState({ menu: '', query: '' }); setTimeout(() => { var _a, _b; (_a = this.input) === null || _a === void 0 ? void 0 : _a.focus(); const p = at + v.name.length + 4; (_b = this.input) === null || _b === void 0 ? void 0 : _b.setSelectionRange(p, p); }, 0); };
-        const title = mode === 'read' ? 'Для игроков' : mode === 'secret' ? 'Секрет мастера' : '';
-        return react_1.default.createElement("div", { className: 'block ' + mode },
+        } const before = b.text.slice(0, cursor); const at = Math.max(before.lastIndexOf('[['), before.lastIndexOf('@')); const token='[['+v.name+'|'+v.id+']]'; const text = b.text.slice(0, at) + token + b.text.slice(cursor); save(text); this.setState({ menu: '', query: '' }); setTimeout(() => { var _a, _b; (_a = this.input) === null || _a === void 0 ? void 0 : _a.focus(); const p = at + token.length; (_b = this.input) === null || _b === void 0 ? void 0 : _b.setSelectionRange(p, p); }, 0); };
+        const title = mode === 'read' ? 'Для игроков' : mode === 'secret' ? 'Секрет мастера' : mode==='callout'?'Заметка':'';const H=react_1.default.createElement;const extra=()=>mode==='bullet'||mode==='numbered'?H(mode==='bullet'?'ul':'ol',{style:{paddingLeft:22}},b.text.split('\n').filter(Boolean).map((t,i)=>H('li',{key:i},app.rich(t)))):mode==='code'?H('pre',{style:{background:'#f1eff5',padding:12,borderRadius:8,whiteSpace:'pre-wrap',overflowWrap:'anywhere'}},H('code',null,b.text)):mode==='toggle'?H('details',{onClick:ev=>ev.stopPropagation()},H('summary',null,b.text.split('\n')[0]||'Раздел'),H('div',{style:{padding:'8px 0'}},app.rich(b.text.split('\n').slice(1).join('\n'))),!app.state.safe&&H('button',{className:'btn outline',onClick:()=>this.setState({editing:true})},'Редактировать')):null;
+        return react_1.default.createElement("div", { className: 'block ' + mode, onDragOver:ev=>{if(!app.state.safe)ev.preventDefault()},onDrop:ev=>{if(app.state.safe)return;const id=ev.dataTransfer.getData('fable-block');if(id){ev.preventDefault();ev.stopPropagation();app.reorderBlock(e.id,id,b.id)}} },
             !app.state.safe && react_1.default.createElement("div", { className: "block-tools" },
-                iconButton('Переместить выше', 'chevron-up', () => app.moveBlock(e.id, b.id, -1)),
+                H('button',{type:'button',className:'icon-btn',title:'Перетащить блок',draggable:true,onDragStart:ev=>{ev.dataTransfer.setData('fable-block',b.id);ev.dataTransfer.effectAllowed='move'}},'⋮⋮'),iconButton('Дублировать блок','copy',()=>app.duplicateBlock(e.id,b.id)),iconButton('Переместить выше', 'chevron-up', () => app.moveBlock(e.id, b.id, -1)),
                 iconButton('Переместить ниже', 'chevron-down', () => app.moveBlock(e.id, b.id, 1)),
                 iconButton('Удалить блок', 'x', () => app.removeBlock(e.id, b.id))),
             title && react_1.default.createElement("div", { className: "block-label" },
                 react_1.default.createElement(icons_1.Icon, { name: mode === 'secret' ? 'lock' : 'book-open', size: 14 }),
                 title),
-            editing && !app.state.safe ? react_1.default.createElement("textarea", { autoFocus: true, ref: r => this.input = r, rows: Math.max(1, b.text.split('\n').length), value: b.text, placeholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u0438\u043B\u0438 / \u0434\u043B\u044F \u043C\u0435\u043D\u044E", onBlur: () => setTimeout(() => this.setState({ editing: false, menu: '' }), 120), onChange: ev => { const t = ev.target.value, p = ev.target.selectionStart; save(t); const pre = t.slice(0, p); const l = pre.match(/(?:\[\[|@)([^\]\n]*)$/); const sl = pre.match(/^\/([^\n]*)$/); this.setState({ cursor: p, menu: l ? 'link' : sl ? 'slash' : '', query: l ? l[1] : sl ? sl[1] : '' }); }, onKeyDown: ev => { if (ev.key === 'Escape') {
+            mode==='divider'?H('hr',{style:{border:0,borderTop:'1px solid var(--line)',margin:'12px 0'}}):mode==='image'?H('figure',{style:{margin:'4px 0'}},H('img',{src:b.text,alt:b.caption||'Иллюстрация',style:{maxWidth:'100%',maxHeight:400,borderRadius:8,objectFit:'contain'}}),H('figcaption',null,app.state.safe?b.caption||'':H('input',{value:b.caption||'',placeholder:'Подпись к изображению',onChange:ev=>app.editBlock(e.id,b.id,{caption:ev.target.value}),style:{width:'100%',padding:5}}))):editing && !app.state.safe ? react_1.default.createElement("textarea", { autoFocus: true, ref: r => this.input = r, rows: Math.max(1, b.text.split('\n').length), value: b.text, placeholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u0438\u043B\u0438 / \u0434\u043B\u044F \u043C\u0435\u043D\u044E", onBlur: () => setTimeout(() => this.setState({ editing: false, menu: '' }), 120), onChange: ev => { const t = ev.target.value, p = ev.target.selectionStart; save(t); const pre = t.slice(0, p); const l = pre.match(/(?:\[\[|@)([^\]\n]*)$/); const sl = pre.match(/^\/([^\n]*)$/); this.setState({ cursor: p, menu: l ? 'link' : sl ? 'slash' : '', query: l ? l[1] : sl ? sl[1] : '' }); }, onKeyDown: ev => { if (ev.key === 'Escape') {
                     this.setState({ editing: false, menu: '' });
                     ev.stopPropagation();
                 } if (menu && ev.key === 'Enter' && choices.length) {
                     ev.preventDefault();
                     insert(choices[0]);
-                } } }) : react_1.default.createElement("div", { className: "block-content", onClick: () => !app.state.safe && this.setState({ editing: true }) }, b.text ? mode === 'table' ? react_1.default.createElement("table", { className: "md-table" },
+                } } }) : react_1.default.createElement("div", { className: "block-content", onClick: () => !app.state.safe && this.setState({ editing: true }) }, b.text ? ['bullet','numbered','code','toggle'].includes(mode)?extra():mode === 'table' ? react_1.default.createElement("table", { className: "md-table" },
                 react_1.default.createElement("tbody", null, b.text.split('\n').filter((s) => !/^[-| :]+$/.test(s)).map((s, i) => react_1.default.createElement("tr", { key: i }, s.replace(/^\||\|$/g, '').split('|').map((c, j) => i === 0 ? react_1.default.createElement("th", { key: j }, c.trim()) : react_1.default.createElement("td", { key: j }, app.rich(c.trim()))))))) : mode === 'check' ? b.text.split('\n').map((s, i) => react_1.default.createElement("label", { className: "task-row", key: i, onClick: ev => ev.stopPropagation() },
                 react_1.default.createElement("input", { type: "checkbox", disabled: app.state.safe, checked: /^\[x\]/i.test(s), onChange: () => { const a = b.text.split('\n'); a[i] = (/^\[x\]/i.test(s) ? '[ ]' : '[x]') + ' ' + s.replace(/^\[[ x]\]\s*/i, ''); save(a.join('\n')); } }),
                 app.rich(s.replace(/^\[[ x]\]\s*/i, '')),
@@ -219,7 +233,7 @@ class TextBlock extends react_1.default.Component {
 class App extends react_1.default.Component {
     constructor() {
         super(...arguments);
-        this.state = { data: store_1.store.getState(), tab: 'graph', safe: false, zen: false, sidebar: window.innerWidth > 700, inspector: window.innerWidth > 700, search: '', filter: 'all', statusFilter: 'all', tagFilter: '', palette: false, paletteQuery: '', modal: '', form: {}, toast: '', folded: {}, tool: true, addMenu: false, graphFilter: 'all', graphMentions: false, graphArc: '', graphFocus: '', graphDepth: 1, graphBoard: '', mapFilter: 'all', mapAdd: false, mapZoom: 1, mapPan: { x: 0, y: 0 }, mapPoint: null, sort: 'name', sortDir: 1, timer: 0, running: false, session: false, dragId: '', dragFolder: '' };
+        this.state = { data: store_1.store.getState(), tab: 'graph', safe: false, zen: false, sidebar: window.innerWidth > 700, inspector: window.innerWidth > 700, search: '', filter: 'all', statusFilter: 'all', tagFilter: '', palette: false, paletteQuery: '', modal: '', form: {}, toast: '', folded: {}, tool: true, addMenu: false, graphFilter: 'all', graphMentions: false, graphArc: '', graphFocus: '', graphDepth: 1, graphBoard: '', wikiQuery:'',wikiKind:'all',wikiFolder:'all',wikiOrder:'name',paletteKind:'all',paletteScope:'world', mapFilter: 'all', mapAdd: false, mapZoom: 1, mapPan: { x: 0, y: 0 }, mapPoint: null, sort: 'name', sortDir: 1, timer: 0, running: false, session: false, dragId: '', dragFolder: '' };
         this.canvasHistory = {}; this.fileInput = null;
         this.mapInput = null;
         this.mapImage = null;
@@ -268,10 +282,24 @@ class App extends react_1.default.Component {
     canvasFree(kind){if(this.state.safe)return;const worldId=this.world().id,board=this.currentBoard();const add=(name,summary,image)=>{if(this.world().id!==worldId||this.state.safe)return;const e=(0,model_1.entity)('Заметка',name);e.visualKind=kind;e.boardId=board;e.summary=summary;e.image=image;e.x=80+(this.world().entities.length%4)*230;e.y=80+Math.floor(this.world().entities.length/4)*125;if(summary)e.blocks=[(0,model_1.block)('text',summary)];this.updateWorld(w=>({...w,entities:[...w.entities,e]}));this.select(e.id);this.setState({graphFocus:'',graphFilter:'all',graphArc:''});};if(kind==='text'){const t=window.prompt('Текст карточки');if(t&&t.trim())add('Текстовая заметка',t.trim(),'');}else{const input=document.createElement('input');input.type='file';input.accept='image/*';input.onchange=async()=>{const f=input.files[0];if(!f)return;if(f.size>2*1024*1024)return this.notify('Выберите изображение до 2 МБ');try{add(f.name,'',await imageFile(f));}catch(e){this.notify('Не удалось загрузить изображение');}};input.click();}}
     patchWorld(p) { this.updateWorld(w => ({ ...w, ...p })); }
     edit(id, p) { this.updateWorld(w => { const old = w.entities.find(e => e.id === id); const rename = old && p.name !== undefined && p.name !== old.name; return { ...w, entities: w.entities.map(e => { let v = e.id === id ? { ...e, ...p } : e; if (rename) {
-            const fix = (text) => text.replace(/\[\[([^\]]+)\]\]/g, (all, raw) => { const [label, target] = raw.split('|'); return target === old.name ? '[[' + label + '|' + p.name + ']]' : !target && label === old.name ? '[[' + p.name + ']]' : all; });
+            const fix = (text) => text.replace(/\[\[([^\]]+)\]\]/g, (all, raw) => { const [label, target] = raw.split('|'); return target === old.id && label===old.name ? '[['+p.name+'|'+old.id+']]' : target === old.name ? '[[' + label + '|' + p.name + ']]' : !target && label === old.name ? '[[' + p.name + ']]' : all; });
             v = { ...v, blocks: v.blocks.map(b => ({ ...b, text: fix(b.text) })), fields: Object.fromEntries(Object.entries(v.fields).map(([k, value]) => [k, value === old.name ? p.name : value])) };
         } return v; }) }; }); }
-    editField(e, key, value) { this.edit(e.id, { fields: { ...e.fields, [key]: value } }); }
+    editField(e,key,value){if(this.state.safe)return;this.edit(e.id,{fields:{...e.fields,[key]:value}});}
+    setField(e,name,type,value,options){if(this.state.safe||!name||['__proto__','constructor','prototype'].includes(name))return false;const meta={type:wikiTypes.some(t=>t[0]===type)?type:'text',options:String(options||'').split(',').map(x=>x.trim()).filter(Boolean)};let v=value===undefined?'':String(value);if(meta.type==='checkbox')v=v==='true'?'true':'false';if(meta.type==='number'&&v&&!Number.isFinite(Number(v)))return false;if(meta.type==='select'&&v&&!meta.options.includes(v))return false;this.edit(e.id,{fields:{...e.fields,[name]:v},fieldMeta:{...(e.fieldMeta||{}),[name]:meta}});return true;}
+    fieldControl(e,k,v){const H=react_1.default.createElement,m=(e.fieldMeta||{})[k]||{type:'text'},safe=this.state.safe,change=x=>this.editField(e,k,x);if(m.type==='checkbox')return H('input',{type:'checkbox',checked:v==='true',disabled:safe,onChange:ev=>change(String(ev.target.checked))});if(m.type==='relation')return H('select',{value:v||'',disabled:safe,onChange:ev=>change(ev.target.value)},H('option',{value:''},'—'),this.entities().filter(x=>x.id!==e.id).map(x=>H('option',{key:x.id,value:x.id},x.name)));if(m.type==='select')return H('select',{value:v||'',disabled:safe,onChange:ev=>change(ev.target.value)},H('option',{value:''},'—'),(m.options||[]).map(x=>H('option',{key:x,value:x},x)));return H('input',{type:m.type==='number'?'number':m.type==='date'?'date':'text',value:v||'',readOnly:safe,placeholder:'—',onChange:ev=>change(ev.target.value)});}
+    duplicateBlock(id,bid){if(this.state.safe)return;const e=this.world().entities.find(x=>x.id===id),i=e?e.blocks.findIndex(x=>x.id===bid):-1;if(i<0)return;const a=e.blocks.slice();a.splice(i+1,0,{...a[i],id:(0,model_1.uid)()});this.edit(id,{blocks:a});}
+    reorderBlock(id,source,target){if(this.state.safe||source===target)return;const e=this.world().entities.find(x=>x.id===id);if(!e)return;const a=e.blocks.slice(),i=a.findIndex(x=>x.id===source),j=a.findIndex(x=>x.id===target);if(i<0||j<0)return;const [v]=a.splice(i,1);a.splice(j,0,v);this.edit(id,{blocks:a});}
+    addImageBlock(e){if(this.state.safe)return;const wid=this.world().id, input=document.createElement('input');input.type='file';input.accept='image/*';input.onchange=async()=>{const f=input.files[0];if(!f)return;if(f.size>2*1024*1024)return this.notify('Изображение должно быть до 2 МБ');try{const src=await imageFile(f);if(this.world().id!==wid||this.state.safe)return;const cur=this.world().entities.find(x=>x.id===e.id);if(cur)this.edit(e.id,{blocks:[...cur.blocks,{...(0,model_1.block)('image',src),caption:''}]});}catch(err){this.notify('Не удалось загрузить изображение');}};input.click();}
+    templates(){return [...wikiTemplates,...(this.world().wikiTemplates||[])];}
+    saveTemplate(e,name){if(this.state.safe||!name||!name.trim())return false;const t={id:(0,model_1.uid)(),name:name.trim(),kind:e.kind,layout:e.blocks.filter(b=>b.type!=='secret'&&b.type!=='image').map(b=>({type:b.type,text:['h1','h2','h3'].includes(b.type)?b.text:''})),fields:Object.fromEntries(Object.keys(e.fields||{}).filter(k=>!['Команды','Лут','Последствия'].includes(k)).map(k=>[k,(e.fieldMeta||{})[k]||{type:'text'}]))};this.patchWorld({wikiTemplates:[...(this.world().wikiTemplates||[]),t]});return true;}
+    applyTemplate(e,id){const t=this.templates().find(x=>x.id===id&&x.kind===e.kind);if(!t)return e;const a=t.layout?t.layout.map(b=>(0,model_1.block)(b.type,b.text||'')):t.sections.flatMap(h=>[(0,model_1.block)('h2',h),(0,model_1.block)('text','')]);const fields={...e.fields},fieldMeta={...(e.fieldMeta||{})};for(const [k,v] of Object.entries(t.fields||{})){if(['__proto__','constructor','prototype'].includes(k))continue;const m=typeof v==='string'?{type:v}:v;fieldMeta[k]=m;fields[k]=m.type==='checkbox'?'false':'';}return {...e,blocks:a.length?a:e.blocks,fields,fieldMeta};}
+    findArticles(q,scope='world',kind='all'){const safe=this.state.safe,worlds=scope==='all'&&!safe?this.state.data.worlds:[this.world()];return worlds.flatMap(w=>w.entities.filter(e=>(!safe||!(0,model_1.isHidden)(e))&&(kind==='all'||e.kind===kind)).map(e=>{const clean=wikiPublic(e,safe);return {e,w,score:wikiScore(clean,q),snippet:this.searchSnippet(clean,q)}}).filter(x=>x.score>=0)).sort((a,b)=>b.score-a.score||a.e.name.localeCompare(b.e.name,'ru'));}
+    searchSnippet(e,q){const terms=wikiWords(q);const texts=[e.summary,...e.blocks.filter(b=>b.type!=='image').map(b=>b.text),...Object.values(e.fields||{})].map(String);const line=texts.find(t=>terms.some(w=>t.toLocaleLowerCase('ru').includes(w)))||e.summary||'';const t=visibleText(line);const at=terms.length?t.toLocaleLowerCase('ru').indexOf(terms[0]):-1;const start=Math.max(0,at-45);return (start?'…':'')+t.slice(start,start+160)+(t.length>start+160?'…':'');}
+    openArticle(wid,id){if(this.world().id!==wid)this.switchWorld(wid);(0,store_1.change)(d=>({...d,selected:id}));this.setState({tab:'doc',palette:false,addMenu:false,...(window.innerWidth<=700?{sidebar:false}:{})});}
+    showOnCanvas(e){this.openBoard(e.boardId||'');this.setState({tab:'graph',graphFocus:e.id});}
+    wiki(){const H=react_1.default.createElement,s=this.state,w=this.world(),all=this.entities(),rows=this.findArticles(s.wikiQuery,'world',s.wikiKind).filter(x=>s.wikiFolder==='all'||x.e.folder===s.wikiFolder);if(s.wikiOrder==='kind')rows.sort((a,b)=>a.e.kind.localeCompare(b.e.kind,'ru')||a.e.name.localeCompare(b.e.name,'ru'));else if(s.wikiOrder==='name'&&!s.wikiQuery)rows.sort((a,b)=>a.e.name.localeCompare(b.e.name,'ru'));const sel=(label,value,opts,fn)=>H('select',{'aria-label':label,value,onChange:ev=>fn(ev.target.value)},opts.map(([v,n])=>H('option',{key:v,value:v},n)));return H('div',{className:'view database-view'},H('div',{className:'view-heading'},H('div',null,H('div',{className:'eyebrow'},'FABLE · ЭНЦИКЛОПЕДИЯ'),H('h1',null,'Библиотека мира'),H('p',null,w.name+' · '+all.length+' статей')),!s.safe&&button('Новая статья','plus',()=>this.create(),'primary')),H('div',{className:'view-toolbar',style:{flexWrap:'wrap'}},H('input',{placeholder:'Поиск по статьям, тегам, содержимому…',value:s.wikiQuery,onChange:ev=>this.setState({wikiQuery:ev.target.value}),style:{minWidth:180,flex:1}}),sel('Тип',s.wikiKind,[['all','Все типы'],...model_1.kinds.map(k=>[k,k])],v=>this.setState({wikiKind:v})),sel('Папка',s.wikiFolder,[['all','Все папки'],['','Без папки'],...w.folders.map(f=>[f.id,f.name])],v=>this.setState({wikiFolder:v})),sel('Сортировка',s.wikiOrder,[['name','По названию'],['kind','По типу']],v=>this.setState({wikiOrder:v}))),H('div',{className:'db-scroll',style:{padding:16,overflow:'auto',flex:1}},!s.safe&&H('section',{style:{marginBottom:22}},H('h3',{style:{marginBottom:10}},'Начать по шаблону'),H('div',{style:{display:'flex',flexWrap:'wrap',gap:6}},this.templates().map(t=>H('button',{key:t.id,className:'btn outline',onClick:()=>this.modal('create',{kind:t.kind,folder:'',name:'',template:t.id})},t.name)))),H('h3',{style:{marginBottom:10}},'Статьи · '+rows.length),H('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(195px,1fr))',gap:10}},rows.map(({e,snippet})=>H('button',{key:e.id,className:'backlink',style:{minHeight:95,margin:0,alignItems:'flex-start',padding:12},onClick:()=>this.open(e.id)},H('div',{className:'mini-icon'},H(icons_1.Icon,{name:model_1.icons[e.kind]})),H('div',{style:{flex:1,minWidth:0,textAlign:'left'}},H('small',null,e.kind+' · '+e.status),H('strong',{style:{marginTop:6,whiteSpace:'normal'}},e.name),H('div',{style:{marginTop:6,fontSize:11,color:'var(--muted)',overflowWrap:'anywhere'}},snippet.slice(0,110))))),!rows.length&&H('p',{className:'muted'},'Нет подходящих статей'))));}
+
     editBlock(id, bid, p) { const e = this.world().entities.find(x => x.id === id); if (e)
         this.edit(id, { blocks: e.blocks.map(b => b.id === bid ? { ...b, ...p } : b) }); }
     removeBlock(id, bid) { const e = this.world().entities.find(x => x.id === id); if (e)
@@ -287,7 +315,7 @@ class App extends react_1.default.Component {
     form(p) { this.setState((s) => ({ form: { ...s.form, ...p } })); }
     create(kind = 'Заметка', folder = '') { this.modal('create', { kind, folder, name: '' }); }
     newEntity() { const { kind, name, folder } = this.state.form; if (!(name === null || name === void 0 ? void 0 : name.trim()))
-        return; const e = (0, model_1.entity)(kind, name.trim(), folder); if (this.state.tab === 'graph' && this.state.graphArc)
+        return; let e = (0, model_1.entity)(kind, name.trim(), folder); e=this.applyTemplate(e,this.state.form.template); if (this.state.tab === 'graph' && this.state.graphArc)
         e.arc = this.state.graphArc; e.boardId=this.state.tab==='graph'?this.currentBoard():''; e.x = 80 + (this.world().entities.length % 4) * 260; e.y = 80 + Math.floor(this.world().entities.length / 4) * 160; this.updateWorld(w => ({ ...w, entities: [...w.entities, e] })); (0, store_1.change)(d => ({ ...d, selected: e.id })); this.setState({ modal: '', tab: this.state.tab === 'graph' ? 'graph' : 'doc', palette: false, addMenu: false, graphFocus: '', graphFilter: this.state.tab === 'graph' && this.state.graphFilter !== 'all' ? kind : this.state.graphFilter, sidebar: window.innerWidth > 700 ? this.state.sidebar : false }); this.notify('Создано: ' + e.name); }
     deleteEntity(e) { this.modal('confirm', { title: 'Удалить «' + e.name + '»?', description: 'Связи и пин этой карточки тоже будут удалены.', action: () => { this.updateWorld(w => ({ ...w, entities: w.entities.filter(x => x.id !== e.id), edges: w.edges.filter(x => x.source !== e.id && x.target !== e.id) })); (0, store_1.change)(d => ({ ...d, selected: '' })); this.notify('Карточка удалена'); } }); }
     switchWorld(id) { const w = this.state.data.worlds.find((x) => x.id === id); if (!w)
@@ -321,7 +349,8 @@ class App extends react_1.default.Component {
     } if (part.startsWith('**'))
         return react_1.default.createElement("strong", { key: i }, part.slice(2, -2)); if (part.startsWith('`'))
         return react_1.default.createElement("code", { key: i }, part.slice(1, -1)); return react_1.default.createElement(react_1.default.Fragment, { key: i }, part); }); }
-    backlinks(e) { return this.entities().flatMap(v => v.id === e.id ? [] : v.blocks.filter(b => !this.state.safe || b.type !== 'secret').filter(b => Array.from(b.text.matchAll(/\[\[([^\]]+)\]\]/g)).some(m => { var _a; const n = m[1].split('|').pop(); return ((_a = resolveLink(this.world(), n)) === null || _a === void 0 ? void 0 : _a.id) === e.id; })).map(b => ({ v, b }))); }
+    backlinksLegacy(e) { return this.entities().flatMap(v => v.id === e.id ? [] : v.blocks.filter(b => !this.state.safe || b.type !== 'secret').filter(b => Array.from(b.text.matchAll(/\[\[([^\]]+)\]\]/g)).some(m => { var _a; const n = m[1].split('|').pop(); return ((_a = resolveLink(this.world(), n)) === null || _a === void 0 ? void 0 : _a.id) === e.id; })).map(b => ({ v, b }))); }
+    backlinks(e){const list=this.backlinksLegacy(e),seen=new Set(list.map(x=>x.v.id+'|'+x.b.id)),w=this.world(),safe=this.state.safe;for(const v of this.entities()){if(v.id===e.id)continue;for(const [k,val] of Object.entries(wikiPublic(v,safe).fields||{})){if((v.fieldMeta||{})[k]?.type==='relation'&&val===e.id)list.push({v,b:{id:'field-'+k,text:'Свойство: '+k}});}for(const edge of w.edges.filter(x=>(x.source===v.id&&x.target===e.id||x.target===v.id&&x.source===e.id)&&(!safe||x.type!=='secret'))){list.push({v,b:{id:'edge-'+edge.id,text:(edge.source===e.id?'Исходящая связь: ':'Входящая связь: ')+(edge.label||model_1.edgeNames[edge.type]||'Связь')}});}}return list;}
     folderDrop(ev, folder) { var _a; ev.preventDefault(); ev.stopPropagation(); const id = ev.dataTransfer.getData('entity'); const fid = ev.dataTransfer.getData('folder'); if (id)
         this.edit(id, { folder });
     else if (fid && fid !== folder) {
@@ -374,7 +403,7 @@ class App extends react_1.default.Component {
         !s.safe && button('Создать', 'plus', () => this.create(), 'primary full'),
         react_1.default.createElement("div", { className: "side-section" },
             react_1.default.createElement("span", null, "\u0420\u0410\u0411\u041E\u0427\u0415\u0415 \u041F\u0420\u041E\u0421\u0422\u0420\u0410\u041D\u0421\u0422\u0412\u041E")),
-        react_1.default.createElement("div", { className: "side-links" }, [['doc', 'book-open', 'Энциклопедия'], ['graph', 'workflow', 'Сюжетные схемы'], ['map', 'map', 'Карта мира'], ['timeline', 'calendar-days', 'Хронология'], ['table', 'database', 'Все сущности']].map(([id, ic, n]) => react_1.default.createElement("button", { key: id, className: s.tab === id ? 'current' : '', onClick: () => this.setState({ tab: id }) },
+        react_1.default.createElement("div", { className: "side-links" }, [['wiki','book-open','Энциклопедия'],['doc','file-text','Текущая статья'], ['graph', 'workflow', 'Сюжетные схемы'], ['map', 'map', 'Карта мира'], ['timeline', 'calendar-days', 'Хронология'], ['table', 'database', 'Все сущности']].map(([id, ic, n]) => react_1.default.createElement("button", { key: id, className: s.tab === id ? 'current' : '', onClick: () => this.setState({ tab: id }) },
             react_1.default.createElement(icons_1.Icon, { name: ic }),
             n))),
         react_1.default.createElement("div", { className: "side-section" },
@@ -441,7 +470,7 @@ class App extends react_1.default.Component {
                 react_1.default.createElement("div", { className: "entity-icon" },
                     react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind], size: 29 })),
                 react_1.default.createElement("div", { className: "doc-top-actions" }, !s.safe && react_1.default.createElement(react_1.default.Fragment, null,
-                    iconButton('Экспорт Markdown', 'download', () => download(e.name + '.md', (0, model_1.markdown)(e), 'text/markdown')),
+                    iconButton('Сохранить как шаблон','copy',()=>this.modal('template',{id:e.id,name:e.kind+' — шаблон'})),iconButton('Экспорт Markdown', 'download', () => download(e.name + '.md', (0, model_1.markdown)(e), 'text/markdown')),
                     iconButton('Удалить карточку', 'trash-2', () => this.deleteEntity(e))))),
             react_1.default.createElement("div", { className: "doc-meta" },
                 react_1.default.createElement("span", { className: "pill purple" }, e.kind),
@@ -461,7 +490,7 @@ class App extends react_1.default.Component {
                 react_1.default.createElement(icons_1.Icon, { name: "link", size: 14 }),
                 this.backlinks(e).length,
                 " \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0439"),
-            react_1.default.createElement("div", { className: "doc-line" }),
+            react_1.default.createElement('div',{style:{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}},button('К энциклопедии','book-open',()=>this.setState({tab:'wiki'}),'outline'),button('Показать на холсте','workflow',()=>this.showOnCanvas(e),'outline'),!s.safe&&button('Иллюстрация','image-plus',()=>this.addImageBlock(e),'outline')),react_1.default.createElement("div", { className: "doc-line" }),
             e.image && react_1.default.createElement("img", { className: "cover-image", src: e.image }),
             react_1.default.createElement("div", { className: "blocks" }, e.blocks.filter(b => !s.safe || b.type !== 'secret').map(b => react_1.default.createElement(TextBlock, { key: b.id, b: b, e: e, app: this }))),
             !s.safe && react_1.default.createElement("div", { className: "add-block" },
@@ -546,7 +575,7 @@ class App extends react_1.default.Component {
                 react_1.default.createElement("div", { className: "inspector-section" },
                     react_1.default.createElement("h4", null,
                         "\u0410\u0442\u0440\u0438\u0431\u0443\u0442\u044B ",
-                        !s.safe && iconButton('Кастомное поле', 'plus', () => this.modal('field', { name: '', value: '', id: e.id }))),
+                        !s.safe && iconButton('Кастомное поле', 'plus', () => this.modal('field', { name: '', value: '', fieldType:'text',options:'',id: e.id }))),
                     Object.entries(e.fields).filter(([k]) => !s.safe || !['Команды', 'Лут', 'Последствия'].includes(k)).map(([k, v]) => k === 'Репутация' ? react_1.default.createElement("label", { key: k, className: "reputation" },
                         react_1.default.createElement("span", null,
                             k,
@@ -557,8 +586,8 @@ class App extends react_1.default.Component {
                             "\u0412\u0440\u0430\u0436\u0434\u0435\u0431\u043D\u0430 ",
                             react_1.default.createElement("span", null, "\u0421\u043E\u044E\u0437\u043D\u0438\u043A"))) : react_1.default.createElement("label", { key: k, className: "property field" },
                         react_1.default.createElement("span", null, k),
-                        react_1.default.createElement("input", { value: v, readOnly: s.safe, placeholder: "\u2014", onChange: ev => this.editField(e, k, ev.target.value) }),
-                        !s.safe && react_1.default.createElement("button", { title: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u043E\u043B\u0435", className: "field-delete", onClick: () => { const fields = { ...e.fields }; delete fields[k]; this.edit(e.id, { fields }); } }, "\u00D7"))),
+                        this.fieldControl(e,k,v),!s.safe&&react_1.default.createElement('button',{type:'button',className:'icon-btn',title:'Настроить тип свойства',onClick:()=>{const m=(e.fieldMeta||{})[k]||{type:'text'};this.modal('field',{id:e.id,name:k,original:k,value:v,fieldType:m.type,options:(m.options||[]).join(', ')})}},'⋯'),
+                        !s.safe && react_1.default.createElement("button", { title: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u043E\u043B\u0435", className: "field-delete", onClick: () => { const fields = { ...e.fields }; delete fields[k]; const fieldMeta={...(e.fieldMeta||{})};delete fieldMeta[k];this.edit(e.id, { fields,fieldMeta }); } }, "\u00D7"))),
                     ['X', 'Y', 'Z'].every(k => e.fields[k] !== undefined && e.fields[k] !== '') && react_1.default.createElement("div", { className: "coord" },
                         react_1.default.createElement("span", null,
                             react_1.default.createElement(icons_1.Icon, { name: "map-pin", size: 14 }),
@@ -868,7 +897,7 @@ class App extends react_1.default.Component {
             return react_1.default.createElement("div", { className: "modal-overlay", onClick: close },
                 react_1.default.createElement("div", { className: "image-modal" },
                     react_1.default.createElement("img", { src: f.src })));
-        const titles = { create: 'Новая сущность', world: 'Создать мир', clean: 'Создать чистый мир', folder: 'Новая папка', field: 'Кастомный атрибут', edge: f.id ? 'Редактировать связь' : 'Новая связь', pin: 'Поставить пин', confirm: f.title, settings: 'Настройки мира' };
+        const titles = { create: 'Новая сущность', world: 'Создать мир', clean: 'Создать чистый мир', folder: 'Новая папка', field: 'Кастомный атрибут', template:'Сохранить шаблон', edge: f.id ? 'Редактировать связь' : 'Новая связь', pin: 'Поставить пин', confirm: f.title, settings: 'Настройки мира' };
         const input = (label, key, placeholder = '') => react_1.default.createElement("label", { className: "modal-field" },
             react_1.default.createElement("span", null, label),
             react_1.default.createElement("input", { autoFocus: key === 'name', value: f[key] || '', placeholder: placeholder, onChange: ev => this.form({ [key]: ev.target.value }) }));
@@ -891,8 +920,8 @@ class App extends react_1.default.Component {
             const e = w.entities.find(x => x.id === f.id);
             if (!e || !((_b = f.name) === null || _b === void 0 ? void 0 : _b.trim()))
                 return;
-            this.editField(e, f.name.trim(), f.value || '');
-        } if (m === 'edge') {
+            if(f.original&&f.original!==f.name.trim())return this.notify('Имя существующего поля нельзя менять здесь');if(!f.original&&Object.prototype.hasOwnProperty.call(e.fields,f.name.trim()))return this.notify('Такое поле уже существует');if(!this.setField(e,f.name.trim(),f.fieldType||'text',f.value,f.options))return this.notify('Проверьте значение свойства');
+        } if(m==='template'){const e=w.entities.find(x=>x.id===f.id);if(!e||!this.saveTemplate(e,f.name))return this.notify('Введите название шаблона');this.notify('Шаблон сохранён');} if (m === 'edge') {
             if (!f.source || !f.target || f.source === f.target)
                 return this.notify('Выберите две разные сущности');
             const edge = { id: f.id || (0, model_1.uid)(), source: f.source, target: f.target, label: f.label || '', type: f.type || 'normal',color:/^#[0-9a-f]{6}$/i.test(f.color||'')?f.color:undefined,lineStyle:['straight','dashed','curve'].includes(f.lineStyle)?f.lineStyle:'curve',width:Math.max(1,Math.min(5,Number(f.width)||1.8)) };
@@ -917,7 +946,7 @@ class App extends react_1.default.Component {
                 react_1.default.createElement("div", { className: "modal-body" },
                     m === 'create' && react_1.default.createElement(react_1.default.Fragment, null,
                         input('Название', 'name', 'Например, Пепельный город'),
-                        select('Тип', 'kind', model_1.kinds.map(k => [k, k])),
+                        select('Тип', 'kind', model_1.kinds.map(k => [k, k])),select('Шаблон','template',[['','Пустая статья'],...this.templates().filter(t=>t.kind===f.kind).map(t=>[t.id,t.name])]),
                         select('Папка', 'folder', folders)),
                     (m === 'world' || m === 'clean') && react_1.default.createElement(react_1.default.Fragment, null,
                         m === 'clean' && react_1.default.createElement("div", { className: "notice" }, "\u0414\u0435\u043C\u043E\u043D\u0441\u0442\u0440\u0430\u0446\u0438\u043E\u043D\u043D\u044B\u0439 \u043C\u0438\u0440 \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0451\u043D. \u0414\u0440\u0443\u0433\u0438\u0435 \u043C\u0438\u0440\u044B \u043D\u0435 \u0438\u0437\u043C\u0435\u043D\u044F\u0442\u0441\u044F."),
@@ -926,8 +955,7 @@ class App extends react_1.default.Component {
                         input('Название папки', 'name'),
                         select('Родительская папка', 'parent', folders)),
                     m === 'field' && react_1.default.createElement(react_1.default.Fragment, null,
-                        input('Название поля', 'name'),
-                        input('Значение', 'value')),
+                        input('Название поля', 'name'),select('Тип свойства','fieldType',wikiTypes),f.fieldType==='select'&&input('Варианты через запятую','options'),f.fieldType==='relation'?select('Связанная карточка','value',opts.filter(([id])=>id!==f.id)):f.fieldType==='checkbox'?select('Значение','value',[['','Нет'],['false','Нет'],['true','Да']]):input('Значение', 'value')),m==='template'&&react_1.default.createElement(react_1.default.Fragment,null,input('Название шаблона','name'),react_1.default.createElement('p',{className:'muted'},'Сохраняется структура блоков, заголовки и типы свойств. Тексты, секретные блоки и значения свойств не копируются.')),
                     m === 'edge' && react_1.default.createElement(react_1.default.Fragment, null,
                         select('Источник', 'source', opts),
                         select('Цель', 'target', opts),
@@ -944,34 +972,7 @@ class App extends react_1.default.Component {
                     react_1.default.createElement("button", { type: "button", className: "btn outline", onClick: close }, "\u041E\u0442\u043C\u0435\u043D\u0430"),
                     react_1.default.createElement("button", { type: "submit", className: "btn primary" }, m === 'confirm' ? 'Удалить' : m === 'create' || m === 'world' || m === 'folder' || m === 'clean' ? 'Создать' : 'Сохранить'))));
     }
-    palette() { const s = this.state; const es = this.entities().filter(e => matches(s.safe ? { ...e, blocks: e.blocks.filter(b => b.type !== 'secret') } : e, s.paletteQuery)).sort((a, b) => Number(b.name.toLowerCase().includes(s.paletteQuery.toLowerCase())) - Number(a.name.toLowerCase().includes(s.paletteQuery.toLowerCase()))).slice(0, 12); return react_1.default.createElement("div", { className: "modal-overlay", onMouseDown: ev => { if (ev.target === ev.currentTarget)
-            this.setState({ palette: false }); } },
-        react_1.default.createElement("div", { className: "palette" },
-            react_1.default.createElement("div", { className: "palette-input" },
-                react_1.default.createElement(icons_1.Icon, { name: "search", size: 22 }),
-                react_1.default.createElement("input", { autoFocus: true, placeholder: "\u041D\u0430\u0439\u0442\u0438 \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u044C \u0438\u043B\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u0443\u2026", value: s.paletteQuery, onChange: ev => this.setState({ paletteQuery: ev.target.value }), onKeyDown: ev => { if (ev.key === 'Enter' && es[0])
-                        this.open(es[0].id); } }),
-                react_1.default.createElement("kbd", null, "Esc")),
-            react_1.default.createElement("div", { className: "palette-results" },
-                react_1.default.createElement("div", { className: "menu-caption" }, "\u0421\u0423\u0429\u041D\u041E\u0421\u0422\u0418"),
-                es.map(e => react_1.default.createElement("button", { key: e.id, onClick: () => this.open(e.id) },
-                    react_1.default.createElement("div", { className: "mini-icon" },
-                        react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind] })),
-                    react_1.default.createElement("div", null,
-                        react_1.default.createElement("strong", null, e.name),
-                        react_1.default.createElement("small", null,
-                            e.kind,
-                            " \u00B7 ",
-                            e.status)),
-                    react_1.default.createElement(icons_1.Icon, { name: "arrow-up-right", size: 15 }))),
-                !es.length && react_1.default.createElement("p", { className: "muted" }, "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E."),
-                react_1.default.createElement("div", { className: "menu-caption" }, "\u041A\u041E\u041C\u0410\u041D\u0414\u042B"),
-                tabs.filter(t => t[2].toLowerCase().includes(s.paletteQuery.toLowerCase())).map(([id, ic, l]) => react_1.default.createElement("button", { key: id, onClick: () => this.setState({ tab: id, palette: false }) },
-                    react_1.default.createElement(icons_1.Icon, { name: ic }),
-                    l)),
-                !s.safe && 'создать сущность'.includes(s.paletteQuery.toLowerCase()) && react_1.default.createElement("button", { onClick: () => this.create() },
-                    react_1.default.createElement(icons_1.Icon, { name: "plus" }),
-                    "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u044C")))); }
+    palette(){const H=react_1.default.createElement,s=this.state,results=this.findArticles(s.paletteQuery,s.paletteScope,s.paletteKind);return H('div',{className:'modal-overlay',onMouseDown:ev=>{if(ev.target===ev.currentTarget)this.setState({palette:false})}},H('div',{className:'palette'},H('div',{className:'palette-input'},H(icons_1.Icon,{name:'search',size:22}),H('input',{autoFocus:true,placeholder:'Найти статью, тег, текст…',value:s.paletteQuery,onChange:ev=>this.setState({paletteQuery:ev.target.value}),onKeyDown:ev=>{if(ev.key==='Enter'&&results[0])this.openArticle(results[0].w.id,results[0].e.id)}}),H('kbd',null,'Esc')),H('div',{style:{display:'flex',gap:8,padding:8}},H('select',{'aria-label':'Тип статьи',value:s.paletteKind,onChange:ev=>this.setState({paletteKind:ev.target.value})},H('option',{value:'all'},'Все типы'),model_1.kinds.map(k=>H('option',{key:k,value:k},k))),!s.safe&&H('select',{'aria-label':'Область поиска',value:s.paletteScope,onChange:ev=>this.setState({paletteScope:ev.target.value})},H('option',{value:'world'},'Текущий мир'),H('option',{value:'all'},'Все миры'))),H('div',{className:'palette-results'},H('div',{className:'menu-caption'},'СТАТЬИ · '+results.length),results.slice(0,50).map(({e,w,snippet})=>H('button',{key:w.id+'-'+e.id,onClick:()=>this.openArticle(w.id,e.id)},H('div',{className:'mini-icon'},H(icons_1.Icon,{name:model_1.icons[e.kind]})),H('div',{style:{minWidth:0,flex:1}},H('strong',null,e.name),H('small',null,e.kind+' · '+w.name),H('small',{style:{display:'block',whiteSpace:'normal',color:'var(--muted)'}},snippet)),H(icons_1.Icon,{name:'arrow-up-right',size:15}))),!results.length&&H('p',{className:'muted'},'Ничего не найдено.'),H('div',{className:'menu-caption'},'КОМАНДЫ'),tabs.filter(t=>t[2].toLowerCase().includes(s.paletteQuery.toLowerCase())).map(([id,ic,l])=>H('button',{key:id,onClick:()=>this.setState({tab:id,palette:false})},H(icons_1.Icon,{name:ic}),l)),!s.safe&&H('button',{onClick:()=>this.create()},H(icons_1.Icon,{name:'plus'}),'Создать статью'))));}
     render() {
         const s = this.state, w = this.world();
         return react_1.default.createElement("div", { className: 'workspace ' + (s.zen ? 'zen' : '') + (s.sidebar && !s.zen ? ' has-sidebar' : '') + (s.inspector && !s.zen ? ' has-inspector' : '') },
@@ -990,7 +991,7 @@ class App extends react_1.default.Component {
                 s.safe && react_1.default.createElement("div", { className: "safe-banner" },
                     react_1.default.createElement(icons_1.Icon, { name: "eye-off", size: 15 }),
                     " \u0420\u0435\u0436\u0438\u043C \u0438\u0433\u0440\u043E\u043A\u0430: \u0441\u0435\u043A\u0440\u0435\u0442\u043D\u044B\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438, \u0431\u043B\u043E\u043A\u0438 \u0438 \u0441\u0432\u044F\u0437\u0438 \u0441\u043A\u0440\u044B\u0442\u044B."),
-                s.tab === 'doc' ? this.doc() : s.tab === 'graph' ? this.graph() : s.tab === 'map' ? this.mapView() : s.tab === 'timeline' ? this.timeline() : this.table()),
+                s.tab === 'wiki' ? this.wiki() : s.tab === 'doc' ? this.doc() : s.tab === 'graph' ? this.graph() : s.tab === 'map' ? this.mapView() : s.tab === 'timeline' ? this.timeline() : this.table()),
             s.inspector && !s.zen && this.inspector(),
             react_1.default.createElement("input", { hidden: true, type: "file", accept: ".json,application/json", ref: r => this.fileInput = r, onChange: ev => { var _a; const f = (_a = ev.target.files) === null || _a === void 0 ? void 0 : _a[0]; if (f)
                     this.importWorld(f); ev.target.value = ''; } }),
