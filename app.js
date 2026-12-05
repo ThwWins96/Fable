@@ -1,0 +1,1040 @@
+(function(){const modules={"./model":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.edgeNames = exports.edgeColors = exports.initial = exports.isHidden = exports.demoMap = exports.block = exports.fieldTemplates = exports.statuses = exports.icons = exports.kinds = exports.uid = void 0;
+exports.entity = entity;
+exports.emptyWorld = emptyWorld;
+exports.demoWorld = demoWorld;
+exports.markdown = markdown;
+const uid = () => { var _a, _b; return ((_b = (_a = globalThis.crypto) === null || _a === void 0 ? void 0 : _a.randomUUID) === null || _b === void 0 ? void 0 : _b.call(_a)) || Math.random().toString(36).slice(2) + Date.now().toString(36); };
+exports.uid = uid;
+exports.kinds = ['Персонаж', 'Квест', 'Локация', 'Фракция', 'Предмет', 'Сессия', 'Событие', 'Заметка'];
+exports.icons = { 'Персонаж': 'user', 'Квест': 'scroll', 'Локация': 'map-pin', 'Фракция': 'flag', 'Предмет': 'gem', 'Сессия': 'book-open', 'Событие': 'calendar', 'Заметка': 'file-text' };
+exports.statuses = { 'Персонаж': ['Жив', 'Мёртв', 'Пропал', 'Союзник', 'Антагонист'], 'Квест': ['Доступен', 'Активен', 'Завершён', 'Провален'], 'Локация': ['Известна', 'Не исследована', 'Опасна'], 'Фракция': ['Нейтральна', 'Союзник', 'Враждебна'], 'Предмет': ['Известен', 'Утрачен', 'Найден'], 'Сессия': ['Запланирована', 'Завершена'], 'Событие': ['Запланировано', 'Произошло'], 'Заметка': ['Черновик', 'Готово'] };
+exports.fieldTemplates = { 'Персонаж': ['Титул', 'Фракция', 'Мотивация', 'КД', 'ХП', 'Сила', 'Ловкость', 'Телосложение', 'Интеллект', 'Мудрость', 'Харизма', 'X', 'Y', 'Z', 'Лут', 'Команды'], 'Квест': ['Квестодатель', 'Локация', 'Награды', 'Последствия'], 'Локация': ['Тип', 'Опасность', 'X', 'Y', 'Z', 'Атмосфера'], 'Фракция': ['Лидер', 'Идеология', 'Репутация'], 'Предмет': ['Редкость', 'Свойства', 'Владелец'], 'Сессия': ['Участники', 'Итоги'], 'Событие': ['Последствия'], 'Заметка': [] };
+const block = (type = 'text', text = '') => ({ id: (0, exports.uid)(), type, text });
+exports.block = block;
+function entity(kind, name, folder = '', id = (0, exports.uid)()) { return { id, kind, name, status: exports.statuses[kind][0], priority: kind === 'Квест' ? 'Побочный' : '', folder, tags: '', summary: '', blocks: [(0, exports.block)()], fields: Object.fromEntries(exports.fieldTemplates[kind].map(k => [k, k === 'Репутация' ? '0' : ''])), tasks: [], secret: false, date: '', arc: '', image: '', refs: [], x: 120, y: 100 }; }
+function emptyWorld(name = 'Новый мир') { return { id: (0, exports.uid)(), name, description: '', demo: false, entities: [], edges: [], folders: [], map: '', day: 1, turn: 1, rolls: [], notes: '' }; }
+const mapSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650"><defs><pattern id="waves" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M4 18q8 -5 16 0t16 0" stroke="#c9d7e4" fill="none" opacity=".65"/></pattern><pattern id="land" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".8" fill="#a9a18b" opacity=".22"/></pattern></defs><rect width="1000" height="650" fill="#e9eff5"/><rect width="1000" height="650" fill="url(#waves)"/><path d="M101 148 168 100 239 115 307 64 390 91 453 76 525 112 614 78 685 110 770 102 850 166 880 223 849 291 914 353 850 425 769 444 737 516 650 543 565 580 489 534 408 570 350 510 262 515 231 445 162 413 185 344 115 300 141 245Z" fill="#e7e3d2" stroke="#b0b5aa" stroke-width="3"/><path d="M101 148 168 100 239 115 307 64 390 91 453 76 525 112 614 78 685 110 770 102 850 166 880 223 849 291 914 353 850 425 769 444 737 516 650 543 565 580 489 534 408 570 350 510 262 515 231 445 162 413 185 344 115 300 141 245Z" fill="url(#land)"/><path d="M245 170Q390 110 440 245T635 330L710 480 640 510Q530 410 420 420T245 170" fill="#cbd6bc" opacity=".85"/><path d="M490 100 532 172 501 245 570 300 541 360 608 425 586 550" fill="none" stroke="#b494ac" stroke-width="21" opacity=".45"/><path d="M490 100 532 172 501 245 570 300 541 360 608 425 586 550" fill="none" stroke="#94748f" stroke-width="3" stroke-dasharray="5 7"/><path d="M280 365Q450 450 690 250" fill="none" stroke="#b59d77" stroke-width="3" stroke-dasharray="6 8"/>${Array.from({ length: 17 }, (_, i) => { let x = 210 + (i % 6) * 32, y = 180 + Math.floor(i / 6) * 25; return `<path d="M${x} ${y + 18}l10 -19 10 19z" fill="#91a88c" stroke="#728e79"/>`; }).join('')}${Array.from({ length: 9 }, (_, i) => { let x = 620 + (i % 5) * 32, y = 153 + Math.floor(i / 5) * 32; return `<path d="M${x} ${y + 24}l15 -28 15 28z" fill="#b7b0ad" stroke="#918a8b"/><path d="M${x + 9} ${y + 7}l6 -11 6 11z" fill="#f7f3e9"/>`; }).join('')}<g fill="#74756e" font-family="Georgia" font-size="15" letter-spacing="4"><text x="228" y="145">ТИХОЛЕСЬЕ</text><text x="600" y="140">СЕВЕРНЫЙ ХРЕБЕТ</text><text x="440" y="600">ПЕПЕЛЬНОЕ МОРЕ</text></g><g transform="translate(875 105)" stroke="#8e879c" fill="none"><circle r="27"/><path d="M0 -37V37M-37 0H37M0 -30 7 0 0 30 -7 0Z" fill="#a59bb4"/><text x="-5" y="-42" fill="#8e879c" stroke="none" font-size="12">С</text></g></svg>`;
+exports.demoMap = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mapSvg);
+function demoWorld() {
+    const w = emptyWorld('Хроники Пепельного Разлома');
+    w.demo = true;
+    w.description = 'Тёмное фэнтези · сюжетная кампания';
+    w.map = exports.demoMap;
+    w.folders = [{ id: 'f1', name: 'Мир и история', parent: '' }, { id: 'f2', name: 'Сюжетные линии', parent: '' }, { id: 'f3', name: 'Действующие лица', parent: '' }, { id: 'f4', name: 'География', parent: 'f1' }];
+    const add = (id, kind, name, folder, summary, fields, blocks, extra = {}) => { const e = { ...entity(kind, name, folder, id), summary, blocks, ...extra }; e.fields = { ...e.fields, ...fields }; w.entities.push(e); return e; };
+    add('intro', 'Заметка', 'Пепельный Разлом', 'f1', 'Путеводитель по миру, который помнит то, что забыли люди.', {}, [(0, exports.block)('h2', 'Мир на грани тишины'), (0, exports.block)('text', 'Триста лет назад над континентом раскололось небо. Из разлома посыпался пепел, а вместе с ним пришли странные эхо-воспоминания. Последние города держатся благодаря древним маякам, но их свет постепенно угасает.'), (0, exports.block)('read', 'На горизонте виднеется тонкая фиолетовая линия. Ветер несёт пепел, а под ногами тихо звенят осколки старого мира.'), (0, exports.block)('text', 'Начните приключение в [[Меридиане|Меридиан]]. Здесь [[Элира Вейн]] просит помочь восстановить [[Угасающий маяк]]. Следы приведут в [[Тихолесье]] и к [[Крепость Грань|Крепость Грань]].'), (0, exports.block)('secret', 'Маяки не сдерживают Разлом, а удерживают память о первоначальном мире. [[Каэль Морн]] знает часть правды.'), (0, exports.block)('h2', 'Темы кампании'), (0, exports.block)('text', 'Память и выбор · цена обещаний · доверие между фракциями.')], { tags: 'мир, введение', status: 'Готово', x: 20, y: 20 });
+    add('elira', 'Персонаж', 'Элира Вейн', 'f3', 'Хранительница маяка, которая не готова потерять ещё один город.', { 'Титул': 'Хранительница света', 'Фракция': 'Орден Пепла', 'Мотивация': 'Защитить жителей Меридиана', 'КД': '14', 'ХП': '28', 'Мудрость': '16' }, [(0, exports.block)('text', 'Элира ведёт архив исчезающих имён. Она доверяет [[Тарен Роу]], но считает [[Каэль Морн]] опасным союзником.'), (0, exports.block)('secret', 'В журнале Элиры записано её собственное имя, хотя она не помнит, когда его внесла.')], { status: 'Союзник', tags: 'маяк, союзник', x: 40, y: 350 });
+    add('kael', 'Персонаж', 'Каэль Морн', 'f3', 'Бывший исследователь Разлома; ищет источник эхо-памяти.', { 'Титул': 'Странник', 'Мотивация': 'Найти причину исчезновения памяти', 'КД': '12', 'ХП': '22', 'Интеллект': '17' }, [(0, exports.block)('text', 'Каэль оставил [[Крепость Грань]] после спора с [[Мира Соль]]. Его дневник содержит схему старых маяков.'), (0, exports.block)('secret', 'Он спрятал резонатор в корнях Тихолесья.')], { tags: 'исследователь', x: 320, y: 350 });
+    add('taren', 'Персонаж', 'Тарен Роу', 'f3', 'Проводник торговых караванов, знающий безопасные тропы.', { 'Титул': 'Следопыт', 'Мотивация': 'Вернуть пропавший караван', 'КД': '15', 'ХП': '34', 'Ловкость': '16' }, [(0, exports.block)('text', 'Тарен знаком с [[Элира Вейн]] и ведёт группу к [[Тихолесье]]. Он всегда оставляет меловые метки на развилках.')], { status: 'Союзник', tags: 'проводник', x: 600, y: 350 });
+    add('mira', 'Персонаж', 'Мира Соль', 'f3', 'Командир крепости, выбирающая порядок вместо доверия.', { 'Титул': 'Комендант', 'Фракция': 'Орден Пепла', 'Мотивация': 'Не допустить нового раскола', 'КД': '17', 'ХП': '42' }, [(0, exports.block)('text', 'Мира требует объяснений от [[Каэль Морн]]. Она отправляет патрули из [[Крепость Грань]] в сторону Меридиана.')], { status: 'Антагонист', tags: 'орден', x: 880, y: 350 });
+    add('city', 'Локация', 'Меридиан', 'f4', 'Город-маяк, последняя пристань путников.', { 'Тип': 'Город', 'Опасность': 'Низкая', 'X': '1240', 'Y': '64', 'Z': '-890', 'Атмосфера': 'Тёплый свет фонарей, звон колокольчиков и запах мокрого камня.' }, [(0, exports.block)('read', 'У ворот города горят сотни ламп. Над крышами мерцает бледный маяк.'), (0, exports.block)('text', 'Здесь живёт [[Элира Вейн]]. Начало квеста [[Угасающий маяк]].')], { pin: { x: .29, y: .56 }, tags: 'город', x: 40, y: 570 });
+    add('forest', 'Локация', 'Тихолесье', 'f4', 'Лес, где звук приходит раньше источника.', { 'Тип': 'Биом', 'Опасность': 'Средняя', 'X': '-320', 'Y': '72', 'Z': '560', 'Атмосфера': 'Серебристые листья и туман между корнями.' }, [(0, exports.block)('text', 'По тропам ведёт [[Тарен Роу]]. Здесь можно отыскать [[Эхо в корнях]].')], { pin: { x: .37, y: .34 }, tags: 'лес', x: 320, y: 570 });
+    add('fort', 'Локация', 'Крепость Грань', 'f4', 'Каменная крепость на краю разлома.', { 'Тип': 'Крепость', 'Опасность': 'Высокая', 'X': '2050', 'Y': '112', 'Z': '-1440', 'Атмосфера': 'Ветер поёт в бойницах; над стенами висит фиолетовая дымка.' }, [(0, exports.block)('text', 'Гарнизоном управляет [[Мира Соль]]. Здесь решается [[Цена света]].')], { pin: { x: .70, y: .39 }, tags: 'крепость', x: 600, y: 570 });
+    add('q1', 'Квест', 'Угасающий маяк', 'f2', 'Выяснить, почему свет маяка слабеет.', { 'Квестодатель': 'Элира Вейн', 'Локация': 'Меридиан', 'Награды': 'Доверие Ордена, 80 золотых', 'Последствия': 'Открывает путь к лесу или крепости' }, [(0, exports.block)('read', 'Элира протягивает вам тёплый осколок: «Его свет исчезает. Поможете?»'), (0, exports.block)('text', 'Поговорите с [[Элира Вейн]] и решите, идти ли за резонатором в [[Эхо в корнях]] или обратиться к Ордену.')], { status: 'Активен', priority: 'Основной', tags: 'глава 1, маяк', date: '0001-01-01', arc: 'I · Угасание', x: 40, y: 100, tasks: ['Поговорить с Элирой', 'Осмотреть маяк', 'Выбрать путь'].map((text, i) => ({ id: (0, exports.uid)(), text, done: i === 0 })) });
+    add('q2', 'Квест', 'Эхо в корнях', 'f2', 'Найти источник необычного сигнала в лесу.', { 'Квестодатель': 'Тарен Роу', 'Локация': 'Тихолесье', 'Награды': 'Резонатор', 'Последствия': 'Открывает альтернативный финал' }, [(0, exports.block)('text', '[[Тарен Роу]] проведёт героев через [[Тихолесье]]. Следы ведут к старому резонатору.')], { priority: 'Побочный', date: '0001-01-02', arc: 'I · Угасание', x: 320, y: 25, tasks: [{ id: (0, exports.uid)(), text: 'Найти резонатор', done: false }] });
+    add('q3', 'Квест', 'Цена света', 'f2', 'Договориться с гарнизоном или найти иной способ.', { 'Квестодатель': 'Мира Соль', 'Локация': 'Крепость Грань', 'Награды': 'Доступ к архиву', 'Последствия': 'Отношение Ордена меняется' }, [(0, exports.block)('text', '[[Мира Соль]] предложит помощь в обмен на возвращение архивных записей.')], { priority: 'Основной', date: '0001-01-03', arc: 'II · Выбор', x: 600, y: 100 });
+    add('q4', 'Квест', 'Память мира', 'f2', 'Открыть первоначальное назначение маяков.', { 'Квестодатель': 'Каэль Морн', 'Локация': 'Тихолесье', 'Награды': 'Истина о Разломе', 'Последствия': 'Новый финал' }, [(0, exports.block)('secret', 'Сопоставьте записи [[Каэль Морн]] с журналом Элиры. Герои могут выбрать, какие воспоминания сохранить.')], { priority: 'Секретный', secret: true, date: '0001-01-04', arc: 'II · Выбор', x: 880, y: 25 });
+    w.edges = [['q1', 'q2', 'Исследовать лес', 'normal'], ['q1', 'q3', 'Просить Орден', 'choice'], ['q2', 'q3', 'Вернуть резонатор', 'normal'], ['q2', 'q4', 'Расшифровать эхо', 'secret'], ['q3', 'q4', 'Открыть архив', 'secret'], ['elira', 'q1', 'Квестодатель', 'normal'], ['taren', 'forest', 'Проводник', 'normal'], ['mira', 'fort', 'Командир', 'normal']].map(([source, target, label, type]) => ({ id: (0, exports.uid)(), source, target, label, type }));
+    return w;
+}
+const isHidden = (e) => e.secret || (e.kind === 'Квест' && e.priority === 'Секретный');
+exports.isHidden = isHidden;
+const initial = () => { const w = demoWorld(); return { worlds: [w], active: w.id, selected: 'intro' }; };
+exports.initial = initial;
+function markdown(e, safe = false) { return '# ' + e.name + '\n\n' + e.summary + '\n\n' + e.blocks.filter(b => !safe || b.type !== 'secret').map(b => ({ h1: '# ', h2: '## ', h3: '### ', quote: '> ', read: '> Для игроков: ', secret: '> Секрет мастера: ', check: '- [ ] ', table: '', text: '' }[b.type] || '') + b.text).join('\n\n') + '\n\n' + e.tasks.map(t => `- [${t.done ? 'x' : ' '}] ${t.text}`).join('\n'); }
+exports.edgeColors = { normal: "#8b5cf6", choice: "#f97316", secret: "#8b5cf6", cause: "#318c73", effect: "#318c73", belongs: "#4089be", conflict: "#c44d6a", dependency: "#a47b32" };
+exports.edgeNames = { normal: "Связь", choice: "Выбор", secret: "Скрытая", cause: "Причина", effect: "Последствие", belongs: "Принадлежность", conflict: "Конфликт", dependency: "Зависимость" };
+
+},"./store":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.change = exports.storageError = exports.store = void 0;
+const vanilla_1 = require("zustand/vanilla");
+const model_1 = require("./model");
+const KEY = 'fable-workspace-v1';
+let load;
+try {
+    const raw = localStorage.getItem(KEY);
+    load = raw ? JSON.parse(raw) : (0, model_1.initial)();
+    if (!Array.isArray(load.worlds) || !load.worlds.length)
+        load = (0, model_1.initial)();
+}
+catch {
+    load = (0, model_1.initial)();
+}
+exports.store = (0, vanilla_1.createStore)(() => load);
+let error = '';
+const storageError = () => error;
+exports.storageError = storageError;
+exports.store.subscribe(data => { try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    error = '';
+}
+catch {
+    error = 'Хранилище переполнено или недоступно. Экспортируйте мир в JSON.';
+} });
+try {
+    localStorage.setItem(KEY, JSON.stringify(load));
+}
+catch {
+    error = 'Локальное хранилище недоступно.';
+}
+const change = (fn) => exports.store.setState(fn(exports.store.getState()), true);
+exports.change = change;
+
+},"./icons":function(require,module,exports){
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Icon = Icon;
+const react_1 = __importDefault(require("react"));
+const paths = { layers: 'M12 2 2 7l10 5 10-5-10-5z M2 12l10 5 10-5 M2 17l10 5 10-5', search: 'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0', plus: 'M12 5v14 M5 12h14', minus: 'M5 12h14', folder: 'M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'folder-plus': 'M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 10v6 M9 13h6', 'book-open': 'M12 7C9 4 5 4 2 5v14c4-1 7 0 10 3 3-3 6-4 10-3V5c-3-1-7-1-10 2v15', 'file-text': 'M6 2h8l5 5v15H5V2z M14 2v6h5 M8 12h8 M8 16h8', workflow: 'M4 4h6v6H4z M14 14h6v6h-6z M14 4h6v6h-6z M10 7h4 M7 10v7h7', map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15', 'map-pin': 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0', calendar: 'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18', 'calendar-days': 'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18 M7 14h2 M12 14h2 M7 18h2 M12 18h2', database: 'M3 6a9 3 0 0 0 18 0 9 3 0 0 0-18 0v12a9 3 0 0 0 18 0V6 M3 12a9 3 0 0 0 18 0', 'table-2': 'M3 4h18v16H3z M3 10h18 M3 15h18 M10 4v16', user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 22v-3a8 8 0 0 1 16 0v3', scroll: 'M6 3h13a3 3 0 0 1 0 6h-2v10a2 2 0 0 1-2 2H5a3 3 0 0 1 0-6h2V5a2 2 0 0 0-4 0 M10 9h4 M10 13h4 M7 15h8', flag: 'M4 22V3 M4 4c5-4 9 4 16 0v11c-7 4-11-4-16 0', gem: 'M3 8l4-5h10l4 5-9 13z M3 8h18 M7 3l5 18 5-18', sparkles: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z M5 2v5 M2.5 4.5h5', 'chevron-right': 'M9 18l6-6-6-6', 'chevron-down': 'M6 9l6 6 6-6', 'chevron-up': 'M6 15l6-6 6 6', 'chevrons-up-down': 'M8 9l4-4 4 4 M8 15l4 4 4-4', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0', 'eye-off': 'M3 3l18 18 M2 12s4-7 10-7 10 7 10 7 M2 12s4 7 10 7c2 0 4-.5 5-1', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4 M12 15v3', link: 'M10 13l4-4 M8 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0 M16 8l2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0', download: 'M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5', upload: 'M12 16V4 M7 9l5-5 5 5 M4 16v5h16v-5', printer: 'M6 9V3h12v6 M6 17H3V9h18v8h-3 M6 14h12v8H6z', settings: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2', 'panel-left-close': 'M3 4h18v16H3z M9 4v16 M15 9l-3 3 3 3', 'panel-left-open': 'M3 4h18v16H3z M9 4v16 M12 9l3 3-3 3', 'panel-right': 'M3 4h18v16H3z M15 4v16', 'panel-right-close': 'M3 4h18v16H3z M15 4v16 M9 9l3 3-3 3', maximize: 'M8 3H3v5 M16 3h5v5 M3 16v5h5 M21 16v5h-5', play: 'M8 4l13 8-13 8z', square: 'M5 5h14v14H5z', 'check-circle-2': 'M22 12a10 10 0 1 1-4-8 M7 12l3 3 9-9', 'arrow-right': 'M4 12h16 M14 6l6 6-6 6', 'arrow-up-right': 'M6 18 18 6 M8 6h10v10', x: 'M6 6l12 12 M18 6 6 18', 'trash-2': 'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7', 'sliders-horizontal': 'M3 6h5 M12 6h9 M3 12h10 M17 12h4 M3 18h3 M10 18h11 M8 3v6 M13 9v6 M6 15v6', 'image-plus': 'M3 4h18v16H3z M3 16l6-6 5 5 3-3 4 4 M16 5v6 M13 8h6', 'wand-sparkles': 'M4 20l14-14 3 3L7 23z M5 2v6 M2 5h6 M15 1v4 M13 3h4', 'refresh-cw': 'M20 7a9 9 0 0 0-15-2L2 8 M2 3v5h5 M4 17a9 9 0 0 0 15 2l3-3 M22 21v-5h-5', 'rotate-ccw': 'M3 12a9 9 0 1 1 3 7 M3 3v9h9', copy: 'M8 8h13v13H8z M16 8V3H3v13h5', terminal: 'M3 4h18v16H3z M7 8l4 4-4 4 M13 16h4', 'layout-grid': 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z', pencil: 'M4 16 16 4l4 4L8 20H4z M13 7l4 4', info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 11v6 M12 7v1', 'alert-circle': 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 6v7 M12 17v1', 'align-left': 'M3 5h18 M3 10h12 M3 15h18 M3 20h12', 'heading-1': 'M4 4v16 M13 4v16 M4 12h9 M17 9l3-3v14', 'heading-2': 'M4 4v16 M13 4v16 M4 12h9 M16 9q4-4 6 0t-6 10h6', 'heading-3': 'M4 4v16 M13 4v16 M4 12h9 M16 7h5l-3 5q5 0 3 5t-5 1', 'list-checks': 'M3 5l2 2 4-4 M12 5h9 M3 12l2 2 4-4 M12 12h9 M3 19l2 2 4-4 M12 19h9', quote: 'M3 6h7v7H3z M14 6h7v7h-7z M10 13l-4 5 M21 13l-4 5', 'mouse-pointer-2': 'M3 3l7 18 3-8 8-3z' };
+function Icon({ name, size = 17, ...rest }) { return react_1.default.createElement("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.75", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", ...rest },
+    react_1.default.createElement("path", { d: paths[name] || 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18' })); }
+
+},"./graph":function(require,module,exports){
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.GraphSurface = void 0;
+const react_1 = __importDefault(require("react"));
+const icons_1 = require("./icons");
+const model_1 = require("./model");
+class GraphSurface extends react_1.default.Component {
+    constructor() {
+        super(...arguments);
+        this.state = { zoom: 1, pan: { x: 15, y: 15 }, link: '', drag: null };
+        this.root = null;
+        this.drag = null;
+        this.fit = () => { const es = this.props.entities; if (!this.root || !es.length)
+            return; const minX = Math.min(...es.map((e) => e.x)), minY = Math.min(...es.map((e) => e.y)), maxX = Math.max(...es.map((e) => e.x + 205)), maxY = Math.max(...es.map((e) => e.y + 95)); const z = Math.max(.18, Math.min(1, (this.root.clientWidth - 44) / (maxX - minX), (this.root.clientHeight - 90) / (maxY - minY))); this.setState({ zoom: z, pan: { x: (this.root.clientWidth - (maxX - minX) * z) / 2 - minX * z, y: Math.max(28, (this.root.clientHeight - (maxY - minY) * z) / 2) - minY * z } }); };
+        this.zoom = (f) => this.setState((s) => ({ zoom: Math.max(.15, Math.min(2.8, s.zoom * f)) }));
+    }
+    componentDidMount() { this.fit(); }
+    render() { const { entities, edges, selected, onSelect, onOpen, onMove, onConnect, onEdge, safe } = this.props; const { zoom, pan, link } = this.state; const es = Object.fromEntries(entities.map((e) => [e.id, e])); const xy = (e) => { var _a; return ((_a = this.state.drag) === null || _a === void 0 ? void 0 : _a.id) === e.id ? this.state.drag : e; }; const maxX = Math.max(1, ...entities.map((e) => Math.abs(e.x) + 210)), maxY = Math.max(1, ...entities.map((e) => Math.abs(e.y) + 95)); return react_1.default.createElement("div", { className: "offline-flow", ref: r => this.root = r, onWheel: ev => this.zoom(ev.deltaY > 0 ? .88 : 1.12), onMouseDown: ev => { if (ev.target.closest('.offline-node,.offline-controls,.offline-mini,.edge-label') || ev.target.tagName.toLowerCase() === 'path')
+            return; this.drag = { type: 'pan', x: ev.clientX, y: ev.clientY, pan }; ev.preventDefault(); }, onMouseMove: ev => { if (!this.drag)
+            return; if (this.drag.type === 'pan')
+            this.setState({ pan: { x: this.drag.pan.x + ev.clientX - this.drag.x, y: this.drag.pan.y + ev.clientY - this.drag.y } });
+        else
+            this.setState({ drag: { id: this.drag.id, x: this.drag.ox + (ev.clientX - this.drag.x) / zoom, y: this.drag.oy + (ev.clientY - this.drag.y) / zoom } }); }, onMouseUp: () => { var _a; if (((_a = this.drag) === null || _a === void 0 ? void 0 : _a.type) === 'node' && this.state.drag) {
+            const p = this.state.drag;
+            onMove(p.id, p.x, p.y);
+        } this.drag = null; this.setState({ drag: null }); }, onTouchStart: ev => { if (ev.target.closest('.offline-node,.offline-controls,.offline-mini,.edge-label'))
+            return; const t = ev.touches[0]; this.drag = { type: 'pan', x: t.clientX, y: t.clientY, pan }; }, onTouchMove: ev => { if (!this.drag)
+            return; const t = ev.touches[0]; if (this.drag.type === 'pan')
+            this.setState({ pan: { x: this.drag.pan.x + t.clientX - this.drag.x, y: this.drag.pan.y + t.clientY - this.drag.y } });
+        else
+            this.setState({ drag: { id: this.drag.id, x: this.drag.ox + (t.clientX - this.drag.x) / zoom, y: this.drag.oy + (t.clientY - this.drag.y) / zoom } }); }, onTouchEnd: () => { var _a; if (((_a = this.drag) === null || _a === void 0 ? void 0 : _a.type) === 'node' && this.state.drag) {
+            const p = this.state.drag;
+            onMove(p.id, p.x, p.y);
+        } this.drag = null; this.setState({ drag: null }); } },
+        react_1.default.createElement("div", { className: "offline-plane", style: { transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})` } },
+            react_1.default.createElement("svg", { style: { position: 'absolute', overflow: 'visible', pointerEvents: 'none' }, width: "1", height: "1" },
+                react_1.default.createElement("defs", null, Object.keys(model_1.edgeColors).map(t => react_1.default.createElement("marker", { key: t, id: 'arrow-' + t, markerWidth: "8", markerHeight: "8", refX: "7", refY: "4", orient: "auto" },
+                    react_1.default.createElement("path", { d: "M0 0L8 4 0 8Z", fill: (model_1.edgeColors[t] || model_1.edgeColors.normal) })))),
+                edges.map((e) => { const a = xy(es[e.source]), b = xy(es[e.target]); if (!a || !b)
+                    return null; const x = a.x + 205, y = a.y + 45, X = b.x, Y = b.y + 45, d = Math.max(45, Math.abs(X - x) * .48); return react_1.default.createElement("g", { key: e.id },
+                    react_1.default.createElement("path", { d: `M${x},${y} C${x + d},${y} ${X - d},${Y} ${X},${Y}`, fill: "none", stroke: (model_1.edgeColors[e.type] || model_1.edgeColors.normal), strokeWidth: "1.8", strokeDasharray: e.type === 'secret' ? '5 5' : undefined, markerEnd: `url(#arrow-${e.type})` }),
+                    react_1.default.createElement("path", { d: `M${x},${y} C${x + d},${y} ${X - d},${Y} ${X},${Y}`, fill: "none", stroke: "transparent", strokeWidth: "14", style: { pointerEvents: 'stroke', cursor: 'pointer' }, onClick: () => onEdge(e.id) }),
+                    react_1.default.createElement("text", { className: "edge-label", x: (x + X) / 2, y: (y + Y) / 2 - 8, textAnchor: "middle", style: { pointerEvents: 'auto' }, onClick: () => onEdge(e.id) }, e.label || model_1.edgeNames[e.type])); })),
+            entities.map((e) => { const p = xy(e); return react_1.default.createElement("div", { key: e.id, className: "offline-node", style: { left: p.x, top: p.y }, onMouseDown: ev => { if (safe || ev.target.closest('.offline-handle'))
+                    return; this.drag = { type: 'node', id: e.id, x: ev.clientX, y: ev.clientY, ox: e.x, oy: e.y }; ev.preventDefault(); }, onTouchStart: ev => { if (safe || ev.target.closest('.offline-handle'))
+                    return; const t = ev.touches[0]; this.drag = { type: 'node', id: e.id, x: t.clientX, y: t.clientY, ox: e.x, oy: e.y }; }, onClick: () => { if (link && link !== e.id) {
+                    onConnect(link, e.id);
+                    this.setState({ link: '' });
+                }
+                else
+                    onSelect(e.id); }, onDoubleClick: () => onOpen(e.id) },
+                react_1.default.createElement("div", { className: 'flow-card ' + (e.id === selected ? 'chosen ' : '') + (e.priority === 'Основной' ? 'main-quest' : '') },
+                    react_1.default.createElement("div", { className: "flow-type" },
+                        react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind], size: 14 }),
+                        e.kind),
+                    react_1.default.createElement("strong", null, e.name),
+                    react_1.default.createElement("small", null,
+                        e.status,
+                        e.arc ? ' · ' + e.arc : ''),
+                    !safe && react_1.default.createElement("button", { title: "\u041D\u0430\u0447\u0430\u0442\u044C \u0441\u0432\u044F\u0437\u044C", className: "offline-handle", style: { background: link === e.id ? '#f97316' : undefined }, onClick: ev => { ev.stopPropagation(); this.setState({ link: link === e.id ? '' : e.id }); } }))); })),
+        react_1.default.createElement("div", { className: "offline-controls" },
+            [['minus', () => this.zoom(.8)], ['plus', () => this.zoom(1.2)], ['maximize', this.fit]].map(([ic, fn]) => react_1.default.createElement("button", { key: ic, className: "icon-btn", title: ic === 'maximize' ? 'Вписать граф' : ic === 'plus' ? 'Увеличить' : 'Уменьшить', onClick: fn },
+                react_1.default.createElement(icons_1.Icon, { name: ic }))),
+            react_1.default.createElement("small", { style: { padding: '0 6px' } },
+                Math.round(zoom * 100),
+                "%"),
+            link && react_1.default.createElement("small", { style: { color: '#f97316' } }, "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0446\u0435\u043B\u044C")),
+        react_1.default.createElement("svg", { className: "offline-mini", viewBox: `0 0 ${maxX} ${maxY}`, onClick: this.fit }, entities.map((e) => react_1.default.createElement("rect", { key: e.id, x: e.x, y: e.y, width: "205", height: "90", rx: "10", fill: e.priority === 'Основной' ? '#ffedd5' : '#ede9fe', stroke: "#c4b5fd" })))); }
+}
+exports.GraphSurface = GraphSurface;
+
+},"./app":function(require,module,exports){
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.App = void 0;
+const react_1 = __importDefault(require("react"));
+const store_1 = require("./store");
+const model_1 = require("./model");
+const icons_1 = require("./icons");
+const graph_1 = require("./graph");
+const tabs = [['doc', 'file-text', 'Документ'], ['graph', 'workflow', 'Сюжет'], ['map', 'map', 'Карта'], ['timeline', 'calendar-days', 'Хронология'], ['table', 'table-2', 'База данных']];
+const blocks = [['text', 'align-left', 'Текст'], ['h1', 'heading-1', 'Заголовок 1'], ['h2', 'heading-2', 'Заголовок 2'], ['h3', 'heading-3', 'Заголовок 3'], ['check', 'list-checks', 'Чек-лист'], ['table', 'table-2', 'Таблица'], ['quote', 'quote', 'Цитата'], ['read', 'book-open', 'Для игроков'], ['secret', 'lock', 'Секрет мастера']];
+const defaultText = (t) => t === 'table' ? 'Колонка 1 | Колонка 2\n--- | ---\nЗначение | Значение' : t === 'check' ? '[ ] Новый пункт' : '';
+const button = (label, icon, fn, cls = '') => react_1.default.createElement("button", { className: 'btn ' + cls, onClick: fn },
+    react_1.default.createElement(icons_1.Icon, { name: icon }),
+    label);
+const iconButton = (label, icon, fn, cls = '') => react_1.default.createElement("button", { type: "button", title: label, "aria-label": label, className: 'icon-btn ' + cls, onClick: fn },
+    react_1.default.createElement(icons_1.Icon, { name: icon }));
+const visibleText = (s) => s.replace(/\[\[([^\]]+)\]\]/g, (_, v) => v.split('|')[0]);
+const timeString = (n) => `${Math.floor(n / 60).toString().padStart(2, '0')}:${(n % 60).toString().padStart(2, '0')}`;
+const imageFile = (f) => new Promise((resolve, reject) => { if (!f.type.startsWith('image/'))
+    return reject(Error('Выберите изображение')); const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = reject; r.readAsDataURL(f); });
+const download = (name, text, type) => { const u = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+const matches = (e, q) => [e.name, e.kind, e.status, e.tags, e.summary, ...e.blocks.map(b => b.text), ...Object.values(e.fields)].join(' ').toLowerCase().includes(q.toLowerCase());
+function resolveLink(w, name) { return w.entities.find(e => e.id === name || e.name.toLowerCase() === name.toLowerCase()); }
+class TextBlock extends react_1.default.Component {
+    constructor() {
+        super(...arguments);
+        this.state = { editing: false, menu: '', query: '', cursor: 0 };
+        this.input = null;
+    }
+    render() {
+        const { b, app, e } = this.props;
+        const { editing, menu, query, cursor } = this.state;
+        const mode = b.type;
+        const list = app.world().entities.filter((v) => !app.state.safe || !(0, model_1.isHidden)(v));
+        const choices = menu === 'link' ? list.filter((v) => v.name.toLowerCase().includes(query.toLowerCase())).slice(0, 8) : blocks.filter(v => v[2].toLowerCase().includes(query.toLowerCase()));
+        const save = (text) => app.editBlock(e.id, b.id, { text });
+        const insert = (v) => { var _a; if (menu === 'slash') {
+            app.editBlock(e.id, b.id, { type: v[0], text: defaultText(v[0]) });
+            this.setState({ menu: '', query: '' });
+            (_a = this.input) === null || _a === void 0 ? void 0 : _a.focus();
+            return;
+        } const before = b.text.slice(0, cursor); const at = Math.max(before.lastIndexOf('[['), before.lastIndexOf('@')); const text = b.text.slice(0, at) + '[[' + v.name + ']]' + b.text.slice(cursor); save(text); this.setState({ menu: '', query: '' }); setTimeout(() => { var _a, _b; (_a = this.input) === null || _a === void 0 ? void 0 : _a.focus(); const p = at + v.name.length + 4; (_b = this.input) === null || _b === void 0 ? void 0 : _b.setSelectionRange(p, p); }, 0); };
+        const title = mode === 'read' ? 'Для игроков' : mode === 'secret' ? 'Секрет мастера' : '';
+        return react_1.default.createElement("div", { className: 'block ' + mode },
+            !app.state.safe && react_1.default.createElement("div", { className: "block-tools" },
+                iconButton('Переместить выше', 'chevron-up', () => app.moveBlock(e.id, b.id, -1)),
+                iconButton('Переместить ниже', 'chevron-down', () => app.moveBlock(e.id, b.id, 1)),
+                iconButton('Удалить блок', 'x', () => app.removeBlock(e.id, b.id))),
+            title && react_1.default.createElement("div", { className: "block-label" },
+                react_1.default.createElement(icons_1.Icon, { name: mode === 'secret' ? 'lock' : 'book-open', size: 14 }),
+                title),
+            editing && !app.state.safe ? react_1.default.createElement("textarea", { autoFocus: true, ref: r => this.input = r, rows: Math.max(1, b.text.split('\n').length), value: b.text, placeholder: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u0438\u043B\u0438 / \u0434\u043B\u044F \u043C\u0435\u043D\u044E", onBlur: () => setTimeout(() => this.setState({ editing: false, menu: '' }), 120), onChange: ev => { const t = ev.target.value, p = ev.target.selectionStart; save(t); const pre = t.slice(0, p); const l = pre.match(/(?:\[\[|@)([^\]\n]*)$/); const sl = pre.match(/^\/([^\n]*)$/); this.setState({ cursor: p, menu: l ? 'link' : sl ? 'slash' : '', query: l ? l[1] : sl ? sl[1] : '' }); }, onKeyDown: ev => { if (ev.key === 'Escape') {
+                    this.setState({ editing: false, menu: '' });
+                    ev.stopPropagation();
+                } if (menu && ev.key === 'Enter' && choices.length) {
+                    ev.preventDefault();
+                    insert(choices[0]);
+                } } }) : react_1.default.createElement("div", { className: "block-content", onClick: () => !app.state.safe && this.setState({ editing: true }) }, b.text ? mode === 'table' ? react_1.default.createElement("table", { className: "md-table" },
+                react_1.default.createElement("tbody", null, b.text.split('\n').filter((s) => !/^[-| :]+$/.test(s)).map((s, i) => react_1.default.createElement("tr", { key: i }, s.replace(/^\||\|$/g, '').split('|').map((c, j) => i === 0 ? react_1.default.createElement("th", { key: j }, c.trim()) : react_1.default.createElement("td", { key: j }, app.rich(c.trim()))))))) : mode === 'check' ? b.text.split('\n').map((s, i) => react_1.default.createElement("label", { className: "task-row", key: i, onClick: ev => ev.stopPropagation() },
+                react_1.default.createElement("input", { type: "checkbox", disabled: app.state.safe, checked: /^\[x\]/i.test(s), onChange: () => { const a = b.text.split('\n'); a[i] = (/^\[x\]/i.test(s) ? '[ ]' : '[x]') + ' ' + s.replace(/^\[[ x]\]\s*/i, ''); save(a.join('\n')); } }),
+                app.rich(s.replace(/^\[[ x]\]\s*/i, '')),
+                react_1.default.createElement("button", { className: "bare", onClick: () => this.setState({ editing: true }) }, "\u270E"))) : app.rich(b.text) : react_1.default.createElement("span", { className: "placeholder" }, app.state.safe ? '' : 'Введите текст или / для меню')),
+            editing && menu && react_1.default.createElement("div", { className: "suggestions", onMouseDown: ev => ev.preventDefault() },
+                react_1.default.createElement("div", { className: "menu-caption" }, menu === 'link' ? 'ССЫЛКА НА СУЩНОСТЬ' : 'ВСТАВИТЬ БЛОК'),
+                choices.length ? choices.map((v) => react_1.default.createElement("button", { key: menu === 'link' ? v.id : v[0], onClick: () => insert(v) },
+                    react_1.default.createElement(icons_1.Icon, { name: menu === 'link' ? model_1.icons[v.kind] : v[1] }),
+                    menu === 'link' ? v.name : v[2])) : react_1.default.createElement("span", { className: "muted" }, "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E")));
+    }
+}
+class App extends react_1.default.Component {
+    constructor() {
+        super(...arguments);
+        this.state = { data: store_1.store.getState(), tab: 'graph', safe: false, zen: false, sidebar: window.innerWidth > 700, inspector: window.innerWidth > 700, search: '', filter: 'all', statusFilter: 'all', tagFilter: '', palette: false, paletteQuery: '', modal: '', form: {}, toast: '', folded: {}, tool: true, addMenu: false, graphFilter: 'all', graphMentions: false, graphArc: '', graphFocus: '', graphDepth: 1, mapFilter: 'all', mapAdd: false, mapZoom: 1, mapPan: { x: 0, y: 0 }, mapPoint: null, sort: 'name', sortDir: 1, timer: 0, running: false, session: false, dragId: '', dragFolder: '' };
+        this.fileInput = null;
+        this.mapInput = null;
+        this.mapImage = null;
+        this.mapDrag = null;
+        this.keys = (ev) => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+            ev.preventDefault();
+            this.setState({ palette: !this.state.palette, paletteQuery: '' });
+        } if (ev.key === 'Escape')
+            this.setState({ palette: false, modal: '', addMenu: false }); };
+        this.importWorld = async (f) => { try {
+            const raw = JSON.parse(await f.text());
+            const w = raw.world || raw;
+            if (!w || typeof w.name !== 'string' || !Array.isArray(w.entities) || !Array.isArray(w.edges))
+                throw Error('Неверный формат мира');
+            const ids = new Set();
+            for (const e of w.entities) {
+                if (typeof e.id !== 'string' || ids.has(e.id) || !model_1.kinds.includes(e.kind) || typeof e.name !== 'string' || !Array.isArray(e.blocks) || !e.blocks.every((b) => typeof b.id === 'string' && typeof b.text === 'string'))
+                    throw Error('Повреждённая карточка');
+                ids.add(e.id);
+            }
+            const base = (0, model_1.emptyWorld)(w.name);
+            const merged = { ...base, ...w, id: (0, model_1.uid)(), entities: w.entities.map((e) => ({ ...(0, model_1.entity)(e.kind, e.name, e.folder, e.id), ...e })), edges: w.edges.filter((e) => ids.has(e.source) && ids.has(e.target)) };
+            (0, store_1.change)(d => { var _a; return ({ worlds: [...d.worlds, merged], active: merged.id, selected: ((_a = merged.entities[0]) === null || _a === void 0 ? void 0 : _a.id) || '' }); });
+            this.setState({ tab: 'graph', graphArc: '', graphFocus: '', filter: 'all', search: '', statusFilter: 'all', tagFilter: '' });
+            this.notify('Мир импортирован');
+        }
+        catch (err) {
+            this.notify('Ошибка импорта: ' + err.message);
+        } };
+    }
+    componentDidMount() { this.unsub = store_1.store.subscribe(data => this.setState({ data })); document.addEventListener('keydown', this.keys); this.interval = setInterval(() => { if (this.state.running)
+        this.setState((s) => ({ timer: s.timer + 1 })); }, 1000); }
+    componentWillUnmount() { var _a; (_a = this.unsub) === null || _a === void 0 ? void 0 : _a.call(this); clearInterval(this.interval); clearTimeout(this.toastTimer); document.removeEventListener('keydown', this.keys); }
+    world() { return this.state.data.worlds.find((w) => w.id === this.state.data.active) || this.state.data.worlds[0]; }
+    entities() { return this.world().entities.filter(e => !this.state.safe || !(0, model_1.isHidden)(e)); }
+    selected() { return this.entities().find(e => e.id === this.state.data.selected); }
+    updateWorld(fn) { (0, store_1.change)(d => ({ ...d, worlds: d.worlds.map(w => w.id === d.active ? fn(w) : w) })); }
+    patchWorld(p) { this.updateWorld(w => ({ ...w, ...p })); }
+    edit(id, p) { this.updateWorld(w => { const old = w.entities.find(e => e.id === id); const rename = old && p.name !== undefined && p.name !== old.name; return { ...w, entities: w.entities.map(e => { let v = e.id === id ? { ...e, ...p } : e; if (rename) {
+            const fix = (text) => text.replace(/\[\[([^\]]+)\]\]/g, (all, raw) => { const [label, target] = raw.split('|'); return target === old.name ? '[[' + label + '|' + p.name + ']]' : !target && label === old.name ? '[[' + p.name + ']]' : all; });
+            v = { ...v, blocks: v.blocks.map(b => ({ ...b, text: fix(b.text) })), fields: Object.fromEntries(Object.entries(v.fields).map(([k, value]) => [k, value === old.name ? p.name : value])) };
+        } return v; }) }; }); }
+    editField(e, key, value) { this.edit(e.id, { fields: { ...e.fields, [key]: value } }); }
+    editBlock(id, bid, p) { const e = this.world().entities.find(x => x.id === id); if (e)
+        this.edit(id, { blocks: e.blocks.map(b => b.id === bid ? { ...b, ...p } : b) }); }
+    removeBlock(id, bid) { const e = this.world().entities.find(x => x.id === id); if (e)
+        this.edit(id, { blocks: e.blocks.filter(b => b.id !== bid) }); }
+    moveBlock(id, bid, dir) { const e = this.world().entities.find(x => x.id === id); if (!e)
+        return; const a = e.blocks.slice(), i = a.findIndex(b => b.id === bid), j = i + dir; if (j < 0 || j >= a.length)
+        return; [a[i], a[j]] = [a[j], a[i]]; this.edit(id, { blocks: a }); }
+    open(id, tab = 'doc') { if (!this.entities().some(e => e.id === id))
+        return; (0, store_1.change)(d => ({ ...d, selected: id })); this.setState({ tab, palette: false, addMenu: false, ...(window.innerWidth <= 700 ? { sidebar: false } : {}) }); }
+    select(id) { (0, store_1.change)(d => ({ ...d, selected: id })); this.setState({ inspector: true, ...(window.innerWidth <= 700 ? { sidebar: false } : {}) }); }
+    notify(toast) { clearTimeout(this.toastTimer); this.setState({ toast }); this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 2800); }
+    modal(modal, form = {}) { this.setState({ modal, form, addMenu: false, palette: false }); }
+    form(p) { this.setState((s) => ({ form: { ...s.form, ...p } })); }
+    create(kind = 'Заметка', folder = '') { this.modal('create', { kind, folder, name: '' }); }
+    newEntity() { const { kind, name, folder } = this.state.form; if (!(name === null || name === void 0 ? void 0 : name.trim()))
+        return; const e = (0, model_1.entity)(kind, name.trim(), folder); if (this.state.tab === 'graph' && this.state.graphArc)
+        e.arc = this.state.graphArc; e.x = 80 + (this.world().entities.length % 4) * 260; e.y = 80 + Math.floor(this.world().entities.length / 4) * 160; this.updateWorld(w => ({ ...w, entities: [...w.entities, e] })); (0, store_1.change)(d => ({ ...d, selected: e.id })); this.setState({ modal: '', tab: this.state.tab === 'graph' ? 'graph' : 'doc', palette: false, addMenu: false, graphFocus: '', graphFilter: this.state.tab === 'graph' && this.state.graphFilter !== 'all' ? kind : this.state.graphFilter, sidebar: window.innerWidth > 700 ? this.state.sidebar : false }); this.notify('Создано: ' + e.name); }
+    deleteEntity(e) { this.modal('confirm', { title: 'Удалить «' + e.name + '»?', description: 'Связи и пин этой карточки тоже будут удалены.', action: () => { this.updateWorld(w => ({ ...w, entities: w.entities.filter(x => x.id !== e.id), edges: w.edges.filter(x => x.source !== e.id && x.target !== e.id) })); (0, store_1.change)(d => ({ ...d, selected: '' })); this.notify('Карточка удалена'); } }); }
+    switchWorld(id) { const w = this.state.data.worlds.find((x) => x.id === id); if (!w)
+        return; (0, store_1.change)(d => { var _a; return ({ ...d, active: id, selected: ((_a = w.entities.find((e) => !this.state.safe || !(0, model_1.isHidden)(e))) === null || _a === void 0 ? void 0 : _a.id) || '' }); }); this.setState({ tab: 'graph', graphArc: '', graphFocus: '', search: '', filter: 'all', statusFilter: 'all', tagFilter: '', mapZoom: 1, mapPan: { x: 0, y: 0 } }); }
+    addWorld(clean = false) { var _a; const n = ((_a = this.state.form.name) === null || _a === void 0 ? void 0 : _a.trim()) || 'Новый мир'; const w = (0, model_1.emptyWorld)(n); (0, store_1.change)(d => ({ worlds: [...d.worlds.filter(x => !clean || x.id !== d.active), w], active: w.id, selected: '' })); this.setState({ modal: '', tab: 'graph', graphArc: '', graphFocus: '', search: '', filter: 'all', statusFilter: 'all', tagFilter: '' }); this.notify('Мир создан'); }
+    copy(text) { var _a; if ((_a = navigator.clipboard) === null || _a === void 0 ? void 0 : _a.writeText)
+        navigator.clipboard.writeText(text).then(() => this.notify('Скопировано')).catch(() => this.copyFallback(text));
+    else
+        this.copyFallback(text); }
+    copyFallback(text) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); this.notify(ok ? 'Скопировано' : 'Не удалось скопировать'); }
+    exportWorld() { download(this.world().name + '.json', JSON.stringify({ version: 1, world: this.world() }, null, 2), 'application/json'); this.notify('Мир экспортирован'); }
+    rich(text) { const w = this.world(); return text.split(/(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => { if (part.startsWith('[[')) {
+        const [label, target] = part.slice(2, -2).split('|');
+        const e = resolveLink(w, target || label);
+        if (!e)
+            return react_1.default.createElement("span", { key: i, className: "unresolved" }, label);
+        if (this.state.safe && (0, model_1.isHidden)(e))
+            return react_1.default.createElement("span", { key: i }, "[\u0441\u043A\u0440\u044B\u0442\u043E]");
+        return react_1.default.createElement("span", { key: i, className: "link-wrap" },
+            react_1.default.createElement("button", { className: 'wiki-link ' + (e.priority === 'Основной' ? 'orange' : ''), onClick: ev => { ev.stopPropagation(); this.open(e.id); } },
+                react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind], size: 13 }),
+                label),
+            react_1.default.createElement("span", { className: "hover-card" },
+                e.image && react_1.default.createElement("img", { src: e.image }),
+                react_1.default.createElement("strong", null, e.name),
+                react_1.default.createElement("small", null,
+                    e.kind,
+                    " \u00B7 ",
+                    e.status),
+                react_1.default.createElement("span", null, e.summary)));
+    } if (part.startsWith('**'))
+        return react_1.default.createElement("strong", { key: i }, part.slice(2, -2)); if (part.startsWith('`'))
+        return react_1.default.createElement("code", { key: i }, part.slice(1, -1)); return react_1.default.createElement(react_1.default.Fragment, { key: i }, part); }); }
+    backlinks(e) { return this.entities().flatMap(v => v.id === e.id ? [] : v.blocks.filter(b => !this.state.safe || b.type !== 'secret').filter(b => Array.from(b.text.matchAll(/\[\[([^\]]+)\]\]/g)).some(m => { var _a; const n = m[1].split('|').pop(); return ((_a = resolveLink(this.world(), n)) === null || _a === void 0 ? void 0 : _a.id) === e.id; })).map(b => ({ v, b }))); }
+    folderDrop(ev, folder) { var _a; ev.preventDefault(); ev.stopPropagation(); const id = ev.dataTransfer.getData('entity'); const fid = ev.dataTransfer.getData('folder'); if (id)
+        this.edit(id, { folder });
+    else if (fid && fid !== folder) {
+        let p = folder;
+        while (p) {
+            if (p === fid)
+                return;
+            p = ((_a = this.world().folders.find(x => x.id === p)) === null || _a === void 0 ? void 0 : _a.parent) || '';
+        }
+        this.updateWorld(w => ({ ...w, folders: w.folders.map(f => f.id === fid ? { ...f, parent: folder } : f) }));
+    } }
+    filtered() { const s = this.state; return this.entities().filter(e => (s.filter === 'all' || e.kind === s.filter) && (s.statusFilter === 'all' || e.status === s.statusFilter) && (!s.tagFilter || e.tags.toLowerCase().includes(s.tagFilter.toLowerCase())) && (!s.search || matches(this.state.safe ? { ...e, blocks: e.blocks.filter(b => b.type !== 'secret') } : e, s.search))); }
+    treeRow(e) { return react_1.default.createElement("div", { key: e.id, draggable: !this.state.safe, onDragStart: ev => { ev.dataTransfer.setData('entity', e.id); ev.dataTransfer.effectAllowed = 'move'; }, onDragOver: ev => ev.preventDefault(), onDrop: ev => { const id = ev.dataTransfer.getData('entity'); if (!id || id === e.id)
+            return; ev.preventDefault(); ev.stopPropagation(); this.updateWorld(w => { const a = w.entities.slice(), i = a.findIndex(x => x.id === id); if (i < 0)
+            return w; const [v] = a.splice(i, 1); a.splice(a.findIndex(x => x.id === e.id), 0, { ...v, folder: e.folder }); return { ...w, entities: a }; }); }, className: 'tree-row ' + (this.state.data.selected === e.id ? 'active' : ''), onClick: () => this.open(e.id) },
+        react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind], size: 16 }),
+        react_1.default.createElement("span", null, e.name),
+        (0, model_1.isHidden)(e) && react_1.default.createElement(icons_1.Icon, { name: "lock", size: 12 })); }
+    tree(parent, items) { const fs = this.world().folders.filter(f => f.parent === parent); return react_1.default.createElement(react_1.default.Fragment, null,
+        fs.map(f => react_1.default.createElement("div", { key: f.id, className: "tree-folder", onDragOver: ev => ev.preventDefault(), onDrop: ev => this.folderDrop(ev, f.id) },
+            react_1.default.createElement("div", { className: "folder-row", draggable: !this.state.safe, onDragStart: ev => ev.dataTransfer.setData('folder', f.id) },
+                react_1.default.createElement("button", { className: "folder-toggle", onClick: () => this.setState({ folded: { ...this.state.folded, [f.id]: !this.state.folded[f.id] } }) },
+                    react_1.default.createElement(icons_1.Icon, { name: this.state.folded[f.id] ? 'chevron-right' : 'chevron-down', size: 13 }),
+                    react_1.default.createElement(icons_1.Icon, { name: "folder", size: 16 }),
+                    react_1.default.createElement("span", null, f.name)),
+                !this.state.safe && react_1.default.createElement("button", { className: "tiny", title: "\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443", onClick: () => this.create('Заметка', f.id) }, "+")),
+            !this.state.folded[f.id] && react_1.default.createElement("div", { className: "tree-indent" }, this.tree(f.id, items)))),
+        items.filter(e => e.folder === parent || (!parent && !this.world().folders.some(f => f.id === e.folder))).map(e => this.treeRow(e))); }
+    sidebar() { const w = this.world(), s = this.state; return react_1.default.createElement("aside", { className: "sidebar" },
+        react_1.default.createElement("div", { className: "brand" },
+            react_1.default.createElement("div", { className: "logo" },
+                react_1.default.createElement(icons_1.Icon, { name: "layers", size: 21 })),
+            react_1.default.createElement("div", null,
+                react_1.default.createElement("strong", null,
+                    "fable",
+                    react_1.default.createElement("span", null, ".")),
+                react_1.default.createElement("small", null, "\u041C\u0410\u0421\u0422\u0415\u0420\u0421\u041A\u0410\u042F \u041C\u0418\u0420\u041E\u0412")),
+            iconButton('Скрыть навигацию', 'panel-left-close', () => this.setState({ sidebar: false }))),
+        react_1.default.createElement("div", { className: "world-select" },
+            react_1.default.createElement("div", { className: "world-icon" },
+                react_1.default.createElement(icons_1.Icon, { name: "sparkles", size: 19 })),
+            react_1.default.createElement("select", { "aria-label": "\u041C\u0438\u0440", value: w.id, onChange: ev => ev.target.value === 'new' ? this.modal('world', { name: '' }) : this.switchWorld(ev.target.value) },
+                s.data.worlds.map((x) => react_1.default.createElement("option", { key: x.id, value: x.id }, x.name)),
+                !s.safe && react_1.default.createElement("option", { value: "new" }, "+ \u041D\u043E\u0432\u044B\u0439 \u043C\u0438\u0440")),
+            react_1.default.createElement(icons_1.Icon, { name: "chevrons-up-down", size: 14 })),
+        react_1.default.createElement("button", { className: "search-trigger", onClick: () => this.setState({ palette: true, paletteQuery: '' }) },
+            react_1.default.createElement(icons_1.Icon, { name: "search" }),
+            react_1.default.createElement("span", null, "\u0411\u044B\u0441\u0442\u0440\u044B\u0439 \u043F\u043E\u0438\u0441\u043A"),
+            react_1.default.createElement("kbd", null, "Ctrl K")),
+        !s.safe && button('Создать', 'plus', () => this.create(), 'primary full'),
+        react_1.default.createElement("div", { className: "side-section" },
+            react_1.default.createElement("span", null, "\u0420\u0410\u0411\u041E\u0427\u0415\u0415 \u041F\u0420\u041E\u0421\u0422\u0420\u0410\u041D\u0421\u0422\u0412\u041E")),
+        react_1.default.createElement("div", { className: "side-links" }, [['doc', 'book-open', 'Энциклопедия'], ['graph', 'workflow', 'Сюжетные схемы'], ['map', 'map', 'Карта мира'], ['timeline', 'calendar-days', 'Хронология'], ['table', 'database', 'Все сущности']].map(([id, ic, n]) => react_1.default.createElement("button", { key: id, className: s.tab === id ? 'current' : '', onClick: () => this.setState({ tab: id }) },
+            react_1.default.createElement(icons_1.Icon, { name: ic }),
+            n))),
+        react_1.default.createElement("div", { className: "side-section" },
+            react_1.default.createElement("span", null, "\u0421\u0422\u0420\u0423\u041A\u0422\u0423\u0420\u0410 \u041C\u0418\u0420\u0410"),
+            !s.safe && iconButton('Новая папка', 'folder-plus', () => this.modal('folder', { name: '', parent: '' }))),
+        react_1.default.createElement("div", { className: "filter-row" },
+            react_1.default.createElement("input", { placeholder: "\u0424\u0438\u043B\u044C\u0442\u0440 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044F\u2026", value: s.search, onChange: ev => this.setState({ search: ev.target.value }) }),
+            react_1.default.createElement("select", { title: "\u0422\u0438\u043F", value: s.filter, onChange: ev => this.setState({ filter: ev.target.value }) },
+                react_1.default.createElement("option", { value: "all" }, "\u0412\u0441\u0435 \u0442\u0438\u043F\u044B"),
+                model_1.kinds.map(k => react_1.default.createElement("option", { key: k }, k)))),
+        react_1.default.createElement("div", { className: "filter-row secondary-filter" },
+            react_1.default.createElement("select", { title: "\u0421\u0442\u0430\u0442\u0443\u0441", value: s.statusFilter, onChange: ev => this.setState({ statusFilter: ev.target.value }) },
+                react_1.default.createElement("option", { value: "all" }, "\u0412\u0441\u0435 \u0441\u0442\u0430\u0442\u0443\u0441\u044B"),
+                Array.from(new Set(this.entities().map(e => e.status))).map(x => react_1.default.createElement("option", { key: x }, x))),
+            react_1.default.createElement("input", { placeholder: "\u0422\u0435\u0433\u2026", value: s.tagFilter, onChange: ev => this.setState({ tagFilter: ev.target.value }) })),
+        react_1.default.createElement("div", { className: "tree", onDragOver: ev => ev.preventDefault(), onDrop: ev => this.folderDrop(ev, '') }, this.tree('', this.filtered())),
+        react_1.default.createElement("div", { className: "sidebar-bottom" },
+            react_1.default.createElement("div", { className: "local-mark" },
+                react_1.default.createElement("span", { className: "online-dot" }),
+                " \u041B\u043E\u043A\u0430\u043B\u044C\u043D\u043E\u0435 \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u043E"),
+            !s.safe && react_1.default.createElement("div", { className: "side-actions" },
+                iconButton('Импорт JSON', 'upload', () => { var _a; return (_a = this.fileInput) === null || _a === void 0 ? void 0 : _a.click(); }),
+                iconButton('Экспорт JSON', 'download', () => this.exportWorld()),
+                iconButton('Печать лорбука', 'printer', () => this.printBook()),
+                iconButton('Настройки мира', 'settings', () => this.modal('settings', { name: w.name, description: w.description }))),
+            react_1.default.createElement("small", null, "Fable workspace \u00B7 v1.0"))); }
+    printBook() { this.setState({ modal: 'print' }, () => setTimeout(() => window.print(), 100)); }
+    header() { var _a; const s = this.state, w = this.world(); return react_1.default.createElement(react_1.default.Fragment, null,
+        react_1.default.createElement("header", { className: "topbar" },
+            react_1.default.createElement("div", { className: "breadcrumb" },
+                (!s.sidebar || s.zen) && iconButton('Навигация', 'panel-left-open', () => this.setState({ sidebar: true, zen: false, ...(window.innerWidth <= 700 ? { inspector: false } : {}) })),
+                react_1.default.createElement(icons_1.Icon, { name: "layers", size: 15 }),
+                react_1.default.createElement("span", { className: "crumb-world" }, w.name),
+                react_1.default.createElement(icons_1.Icon, { name: "chevron-right", size: 14 }),
+                react_1.default.createElement("strong", null, (_a = tabs.find(t => t[0] === s.tab)) === null || _a === void 0 ? void 0 : _a[2])),
+            react_1.default.createElement("div", { className: "header-actions" },
+                react_1.default.createElement("span", { className: "save-indicator", title: (0, store_1.storageError)() },
+                    react_1.default.createElement(icons_1.Icon, { name: (0, store_1.storageError)() ? 'alert-circle' : 'check-circle-2', size: 15 }),
+                    (0, store_1.storageError)() ? 'Не сохранено' : 'Сохранено'),
+                react_1.default.createElement("button", { className: 'btn safe-btn ' + (s.safe ? 'active' : ''), onClick: () => { const safe = !s.safe; this.setState({ safe, modal: '', palette: false, addMenu: false, mapAdd: false }); if (safe && this.selected() && (0, model_1.isHidden)(this.selected()))
+                        (0, store_1.change)(d => ({ ...d, selected: '' })); } },
+                    react_1.default.createElement(icons_1.Icon, { name: s.safe ? 'eye-off' : 'eye', size: 17 }),
+                    react_1.default.createElement("span", null, "\u0420\u0435\u0436\u0438\u043C \u0438\u0433\u0440\u043E\u043A\u0430"),
+                    react_1.default.createElement("span", { className: 'switch ' + (s.safe ? 'on' : '') })),
+                iconButton(s.zen ? 'Выйти из Zen' : 'Zen Mode', 'maximize', () => this.setState({ zen: !s.zen }), s.zen ? 'active' : ''),
+                iconButton('Инспектор', 'panel-right', () => this.setState({ inspector: !s.inspector, zen: false, ...(window.innerWidth <= 700 ? { sidebar: false } : {}) })))),
+        react_1.default.createElement("div", { className: "tabs" },
+            tabs.map(([id, ic, label]) => react_1.default.createElement("button", { key: id, className: s.tab === id ? 'selected' : '', onClick: () => this.setState({ tab: id }) },
+                react_1.default.createElement(icons_1.Icon, { name: ic, size: 16 }),
+                react_1.default.createElement("span", null, label))),
+            react_1.default.createElement("div", { className: "tab-spacer" }),
+            !s.safe && react_1.default.createElement("button", { className: "session-btn", onClick: () => { this.setState({ session: !s.session, running: !s.session, tool: true, inspector: true, zen: false }); this.notify(s.session ? 'Сессия завершена' : 'Сессия запущена'); } },
+                react_1.default.createElement(icons_1.Icon, { name: s.session ? 'square' : 'play', size: 15 }),
+                react_1.default.createElement("span", null, s.session ? 'Завершить сессию' : 'Запустить сессию')))); }
+    doc() { var _a; const e = this.selected(), w = this.world(), s = this.state; if (!e)
+        return react_1.default.createElement("div", { className: "empty-state" },
+            react_1.default.createElement("div", { className: "empty-icon" },
+                react_1.default.createElement(icons_1.Icon, { name: "book-open", size: 34 })),
+            react_1.default.createElement("h2", null, "\u0412\u0430\u0448\u0430 \u0438\u0441\u0442\u043E\u0440\u0438\u044F \u043D\u0430\u0447\u0438\u043D\u0430\u0435\u0442\u0441\u044F \u0437\u0434\u0435\u0441\u044C"),
+            react_1.default.createElement("p", null, "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0443 \u0432 \u043D\u0430\u0432\u0438\u0433\u0430\u0446\u0438\u0438 \u0438\u043B\u0438 \u0441\u043E\u0437\u0434\u0430\u0439\u0442\u0435 \u043F\u0435\u0440\u0432\u0443\u044E \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u044C \u043C\u0438\u0440\u0430."),
+            !s.safe && button('Создать карточку', 'plus', () => this.create(), 'primary')); return react_1.default.createElement("div", { className: "doc-scroll" },
+        react_1.default.createElement("article", { className: "document" },
+            react_1.default.createElement("div", { className: "doc-top" },
+                react_1.default.createElement("div", { className: "entity-icon" },
+                    react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind], size: 29 })),
+                react_1.default.createElement("div", { className: "doc-top-actions" }, !s.safe && react_1.default.createElement(react_1.default.Fragment, null,
+                    iconButton('Экспорт Markdown', 'download', () => download(e.name + '.md', (0, model_1.markdown)(e), 'text/markdown')),
+                    iconButton('Удалить карточку', 'trash-2', () => this.deleteEntity(e))))),
+            react_1.default.createElement("div", { className: "doc-meta" },
+                react_1.default.createElement("span", { className: "pill purple" }, e.kind),
+                react_1.default.createElement("span", { className: "pill neutral" },
+                    react_1.default.createElement("span", { className: "status-dot" }),
+                    e.status),
+                e.priority && react_1.default.createElement("span", { className: 'pill ' + (e.priority === 'Основной' ? 'orange' : 'purple') }, e.priority),
+                (0, model_1.isHidden)(e) && react_1.default.createElement("span", { className: "pill orange" },
+                    react_1.default.createElement(icons_1.Icon, { name: "lock", size: 12 }),
+                    " \u0421\u0435\u043A\u0440\u0435\u0442")),
+            react_1.default.createElement("input", { className: "doc-title", value: e.name, "aria-label": "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u0438", readOnly: s.safe, onChange: ev => this.edit(e.id, { name: ev.target.value }) }),
+            react_1.default.createElement("textarea", { className: "doc-summary", rows: 2, value: e.summary, readOnly: s.safe, placeholder: "\u041A\u0440\u0430\u0442\u043A\u043E\u0435 \u043E\u043F\u0438\u0441\u0430\u043D\u0438\u0435\u2026", onChange: ev => this.edit(e.id, { summary: ev.target.value }) }),
+            react_1.default.createElement("div", { className: "doc-info" },
+                react_1.default.createElement(icons_1.Icon, { name: "folder", size: 15 }),
+                ((_a = w.folders.find(f => f.id === e.folder)) === null || _a === void 0 ? void 0 : _a.name) || 'Без папки',
+                react_1.default.createElement("span", null, "\u00B7"),
+                react_1.default.createElement(icons_1.Icon, { name: "link", size: 14 }),
+                this.backlinks(e).length,
+                " \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0439"),
+            react_1.default.createElement("div", { className: "doc-line" }),
+            e.image && react_1.default.createElement("img", { className: "cover-image", src: e.image }),
+            react_1.default.createElement("div", { className: "blocks" }, e.blocks.filter(b => !s.safe || b.type !== 'secret').map(b => react_1.default.createElement(TextBlock, { key: b.id, b: b, e: e, app: this }))),
+            !s.safe && react_1.default.createElement("div", { className: "add-block" },
+                react_1.default.createElement("button", { className: "btn subtle", onClick: () => this.setState({ addMenu: !s.addMenu }) },
+                    react_1.default.createElement(icons_1.Icon, { name: "plus" }),
+                    "\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0431\u043B\u043E\u043A ",
+                    react_1.default.createElement("kbd", null, "/")),
+                s.addMenu && react_1.default.createElement("div", { className: "suggestions" }, blocks.map(v => react_1.default.createElement("button", { key: v[0], onClick: () => { this.edit(e.id, { blocks: [...e.blocks, (0, model_1.block)(v[0], defaultText(v[0]))] }); this.setState({ addMenu: false }); } },
+                    react_1.default.createElement(icons_1.Icon, { name: v[1] }),
+                    v[2])))),
+            e.kind === 'Квест' && react_1.default.createElement("section", { className: "doc-section" },
+                react_1.default.createElement("div", { className: "section-heading" },
+                    react_1.default.createElement("h3", null, "\u042D\u0442\u0430\u043F\u044B \u043A\u0432\u0435\u0441\u0442\u0430"),
+                    react_1.default.createElement("span", null,
+                        e.tasks.filter(t => t.done).length,
+                        "/",
+                        e.tasks.length)),
+                react_1.default.createElement("div", { className: "progress" },
+                    react_1.default.createElement("i", { style: { width: (e.tasks.length ? e.tasks.filter(t => t.done).length / e.tasks.length * 100 : 0) + '%' } })),
+                e.tasks.map(t => react_1.default.createElement("div", { className: "task-row", key: t.id },
+                    react_1.default.createElement("input", { type: "checkbox", disabled: s.safe, checked: t.done, onChange: () => this.edit(e.id, { tasks: e.tasks.map(x => x.id === t.id ? { ...x, done: !x.done } : x) }) }),
+                    react_1.default.createElement("input", { className: t.done ? 'done' : '', value: t.text, readOnly: s.safe, onChange: ev => this.edit(e.id, { tasks: e.tasks.map(x => x.id === t.id ? { ...x, text: ev.target.value } : x) }) }),
+                    !s.safe && iconButton('Удалить этап', 'x', () => this.edit(e.id, { tasks: e.tasks.filter(x => x.id !== t.id) })))),
+                !s.safe && button('Добавить этап', 'plus', () => this.edit(e.id, { tasks: [...e.tasks, { id: (0, model_1.uid)(), text: 'Новый этап', done: false }] }), 'subtle')),
+            react_1.default.createElement("section", { className: "doc-section" },
+                react_1.default.createElement("div", { className: "section-heading" },
+                    react_1.default.createElement("h3", null,
+                        react_1.default.createElement(icons_1.Icon, { name: "link" }),
+                        " \u0421\u0432\u044F\u0437\u0430\u043D\u043D\u044B\u0435 \u044D\u043B\u0435\u043C\u0435\u043D\u0442\u044B"),
+                    react_1.default.createElement("span", null, this.backlinks(e).length)),
+                this.backlinks(e).length ? this.backlinks(e).map(({ v, b }) => react_1.default.createElement("button", { className: "backlink", key: v.id + b.id, onClick: () => this.open(v.id) },
+                    react_1.default.createElement("div", { className: "mini-icon" },
+                        react_1.default.createElement(icons_1.Icon, { name: model_1.icons[v.kind] })),
+                    react_1.default.createElement("div", null,
+                        react_1.default.createElement("strong", null, v.name),
+                        react_1.default.createElement("small", null, (s.safe ? b.text.replace(/\[\[([^\]]+)\]\]/g, (all, v) => { const target = resolveLink(w, v.split('|').pop()); return target && (0, model_1.isHidden)(target) ? '[скрыто]' : all; }) : b.text).replace(/\[\[([^\]]+)\]\]/g, (_, v) => v.split('|')[0]).slice(0, 125))),
+                    react_1.default.createElement(icons_1.Icon, { name: "arrow-up-right", size: 15 }))) : react_1.default.createElement("p", { className: "muted" }, "\u0423\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F \u044D\u0442\u043E\u0439 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u0437\u0434\u0435\u0441\u044C \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438."))),
+        react_1.default.createElement("div", { className: "doc-footer" },
+            react_1.default.createElement("span", null, "Fable"),
+            " \u00B7 \u0412\u0430\u0448 \u043C\u0438\u0440, \u0432\u0430\u0448\u0438 \u043F\u0440\u0430\u0432\u0438\u043B\u0430.")); }
+    inspector() { const e = this.selected(), s = this.state, w = this.world(); return react_1.default.createElement("aside", { className: "inspector" },
+        react_1.default.createElement("div", { className: "inspector-head" },
+            react_1.default.createElement("strong", null,
+                react_1.default.createElement(icons_1.Icon, { name: "sliders-horizontal" }),
+                " \u0418\u043D\u0441\u043F\u0435\u043A\u0442\u043E\u0440"),
+            iconButton('Скрыть инспектор', 'panel-right-close', () => this.setState({ inspector: false }))),
+        react_1.default.createElement("div", { className: "inspector-scroll" },
+            e ? react_1.default.createElement(react_1.default.Fragment, null,
+                react_1.default.createElement("div", { className: "inspector-entity" },
+                    react_1.default.createElement("div", { className: 'avatar ' + (e.priority === 'Основной' ? 'orange' : '') }, e.image ? react_1.default.createElement("img", { src: e.image }) : react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind], size: 23 })),
+                    react_1.default.createElement("div", null,
+                        react_1.default.createElement("strong", null, e.name),
+                        react_1.default.createElement("small", null, e.kind))),
+                react_1.default.createElement("div", { className: "inspector-section" },
+                    react_1.default.createElement("h4", null, "\u0421\u0432\u043E\u0439\u0441\u0442\u0432\u0430"),
+                    react_1.default.createElement("label", { className: "property" },
+                        react_1.default.createElement("span", null, "\u0421\u0442\u0430\u0442\u0443\u0441"),
+                        react_1.default.createElement("select", { disabled: s.safe, value: e.status, onChange: ev => this.edit(e.id, { status: ev.target.value }) }, model_1.statuses[e.kind].map(v => react_1.default.createElement("option", { key: v }, v)))),
+                    e.kind === 'Квест' && react_1.default.createElement("label", { className: "property" },
+                        react_1.default.createElement("span", null, "\u041F\u0440\u0438\u043E\u0440\u0438\u0442\u0435\u0442"),
+                        react_1.default.createElement("select", { disabled: s.safe, value: e.priority, onChange: ev => this.edit(e.id, { priority: ev.target.value }) }, ['Основной', 'Побочный', 'Секретный'].map(v => react_1.default.createElement("option", { key: v }, v)))),
+                    react_1.default.createElement("label", { className: "property" },
+                        react_1.default.createElement("span", null, "\u041F\u0430\u043F\u043A\u0430"),
+                        react_1.default.createElement("select", { disabled: s.safe, value: e.folder, onChange: ev => this.edit(e.id, { folder: ev.target.value }) },
+                            react_1.default.createElement("option", { value: "" }, "\u0411\u0435\u0437 \u043F\u0430\u043F\u043A\u0438"),
+                            w.folders.map(f => react_1.default.createElement("option", { key: f.id, value: f.id }, f.name)))),
+                    react_1.default.createElement("label", { className: "property" },
+                        react_1.default.createElement("span", null, "\u0422\u0435\u0433\u0438"),
+                        react_1.default.createElement("input", { value: e.tags, readOnly: s.safe, placeholder: "\u0447\u0435\u0440\u0435\u0437 \u0437\u0430\u043F\u044F\u0442\u0443\u044E", onChange: ev => this.edit(e.id, { tags: ev.target.value }) })),
+                    react_1.default.createElement("div", { className: "tags" }, e.tags.split(',').map(t => t.trim()).filter(Boolean).map((t, i) => react_1.default.createElement("button", { key: i, className: "pill purple", onClick: () => this.setState({ tagFilter: t }) }, t))),
+                    react_1.default.createElement("label", { className: "property" },
+                        react_1.default.createElement("span", null, "\u0414\u0430\u0442\u0430"),
+                        react_1.default.createElement("input", { type: "date", readOnly: s.safe, value: e.date, onChange: ev => this.edit(e.id, { date: ev.target.value }) })),
+                    react_1.default.createElement("label", { className: "property" },
+                        react_1.default.createElement("span", null, "\u0410\u0440\u043A\u0430"),
+                        react_1.default.createElement("input", { readOnly: s.safe, value: e.arc, placeholder: "\u0413\u043B\u0430\u0432\u0430\u2026", onChange: ev => this.edit(e.id, { arc: ev.target.value }) })),
+                    !s.safe && react_1.default.createElement("label", { className: "property" },
+                        react_1.default.createElement("span", null,
+                            react_1.default.createElement(icons_1.Icon, { name: "lock", size: 14 }),
+                            " \u0421\u0435\u043A\u0440\u0435\u0442\u043D\u0430\u044F \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430"),
+                        react_1.default.createElement("input", { type: "checkbox", checked: e.secret, onChange: ev => this.edit(e.id, { secret: ev.target.checked }) }))),
+                react_1.default.createElement("div", { className: "inspector-section" },
+                    react_1.default.createElement("h4", null,
+                        "\u0410\u0442\u0440\u0438\u0431\u0443\u0442\u044B ",
+                        !s.safe && iconButton('Кастомное поле', 'plus', () => this.modal('field', { name: '', value: '', id: e.id }))),
+                    Object.entries(e.fields).filter(([k]) => !s.safe || !['Команды', 'Лут', 'Последствия'].includes(k)).map(([k, v]) => k === 'Репутация' ? react_1.default.createElement("label", { key: k, className: "reputation" },
+                        react_1.default.createElement("span", null,
+                            k,
+                            ": ",
+                            react_1.default.createElement("b", null, v)),
+                        react_1.default.createElement("input", { type: "range", min: "-100", max: "100", disabled: s.safe, value: v, onChange: ev => this.editField(e, k, ev.target.value) }),
+                        react_1.default.createElement("small", null,
+                            "\u0412\u0440\u0430\u0436\u0434\u0435\u0431\u043D\u0430 ",
+                            react_1.default.createElement("span", null, "\u0421\u043E\u044E\u0437\u043D\u0438\u043A"))) : react_1.default.createElement("label", { key: k, className: "property field" },
+                        react_1.default.createElement("span", null, k),
+                        react_1.default.createElement("input", { value: v, readOnly: s.safe, placeholder: "\u2014", onChange: ev => this.editField(e, k, ev.target.value) }),
+                        !s.safe && react_1.default.createElement("button", { title: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u043E\u043B\u0435", className: "field-delete", onClick: () => { const fields = { ...e.fields }; delete fields[k]; this.edit(e.id, { fields }); } }, "\u00D7"))),
+                    ['X', 'Y', 'Z'].every(k => e.fields[k] !== undefined && e.fields[k] !== '') && react_1.default.createElement("div", { className: "coord" },
+                        react_1.default.createElement("span", null,
+                            react_1.default.createElement(icons_1.Icon, { name: "map-pin", size: 14 }),
+                            " \u041A\u041E\u041E\u0420\u0414\u0418\u041D\u0410\u0422\u042B"),
+                        react_1.default.createElement("code", null,
+                            "X: ",
+                            e.fields.X,
+                            ", Y: ",
+                            e.fields.Y,
+                            ", Z: ",
+                            e.fields.Z),
+                        button('Копировать', 'copy', () => this.copy(`X: ${e.fields.X}, Y: ${e.fields.Y}, Z: ${e.fields.Z}`), 'subtle'),
+                        button('Команда /tp', 'terminal', () => this.copy(`/tp @p ${e.fields.X} ${e.fields.Y} ${e.fields.Z}`), 'subtle'))),
+                react_1.default.createElement("div", { className: "inspector-section" },
+                    react_1.default.createElement("h4", null,
+                        "\u0421\u0432\u044F\u0437\u0438 ",
+                        !s.safe && iconButton('Добавить связь', 'plus', () => this.modal('edge', { source: e.id, target: '', label: '', type: 'normal' }))),
+                    w.edges.filter(x => (x.source === e.id || x.target === e.id) && (!s.safe || x.type !== 'secret')).map(x => { const other = this.entities().find(v => v.id === (x.source === e.id ? x.target : x.source)); return other ? react_1.default.createElement("div", { className: "relation", key: x.id },
+                        react_1.default.createElement("button", { onClick: () => this.open(other.id) },
+                            react_1.default.createElement(icons_1.Icon, { name: model_1.icons[other.kind], size: 15 }),
+                            react_1.default.createElement("span", null,
+                                other.name,
+                                react_1.default.createElement("small", null, x.label || 'Связь'))),
+                        !s.safe && iconButton('Изменить связь', 'pencil', () => this.edgeModal(x.id))) : null; }),
+                    react_1.default.createElement("small", { className: "muted" }, "\u0421\u0432\u044F\u0437\u0438 \u043E\u0442\u043E\u0431\u0440\u0430\u0436\u0430\u044E\u0442\u0441\u044F \u043D\u0430 \u0441\u044E\u0436\u0435\u0442\u043D\u043E\u0439 \u0441\u0445\u0435\u043C\u0435.")),
+                react_1.default.createElement("div", { className: "inspector-section" },
+                    react_1.default.createElement("h4", null, "\u0420\u0435\u0444\u0435\u0440\u0435\u043D\u0441\u044B"),
+                    react_1.default.createElement("div", { className: "ref-grid" }, [e.image, ...e.refs].filter(Boolean).map((src, i) => react_1.default.createElement("div", { className: "ref-image", key: i },
+                        react_1.default.createElement("img", { src: src, onClick: () => this.modal('image', { src }) }),
+                        !s.safe && react_1.default.createElement("button", { title: "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435", onClick: () => src === e.image ? this.edit(e.id, { image: '' }) : this.edit(e.id, { refs: e.refs.filter(x => x !== src) }) }, "\u00D7")))),
+                    !s.safe && react_1.default.createElement("label", { className: "upload-small" },
+                        react_1.default.createElement(icons_1.Icon, { name: "image-plus" }),
+                        " \u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435",
+                        react_1.default.createElement("input", { type: "file", accept: "image/*", onChange: async (ev) => { var _a; const f = (_a = ev.target.files) === null || _a === void 0 ? void 0 : _a[0]; if (f)
+                                try {
+                                    const src = await imageFile(f);
+                                    this.edit(e.id, e.image ? { refs: [...e.refs, src] } : { image: src });
+                                }
+                                catch (err) {
+                                    this.notify(err.message);
+                                } } })))) : react_1.default.createElement("div", { className: "inspector-empty" },
+                react_1.default.createElement(icons_1.Icon, { name: "mouse-pointer-2", size: 25 }),
+                react_1.default.createElement("p", null, "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u044C, \u0447\u0442\u043E\u0431\u044B \u0443\u0432\u0438\u0434\u0435\u0442\u044C \u0435\u0451 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430.")),
+            !s.safe && this.toolbox())); }
+    toolbox() { const w = this.world(), s = this.state; return react_1.default.createElement("div", { className: "toolbox" },
+        react_1.default.createElement("button", { className: "toolbox-head", onClick: () => this.setState({ tool: !s.tool }) },
+            react_1.default.createElement(icons_1.Icon, { name: "wand-sparkles" }),
+            react_1.default.createElement("strong", null, "\u0422\u0443\u043B\u0431\u043E\u043A\u0441 \u043C\u0430\u0441\u0442\u0435\u0440\u0430"),
+            react_1.default.createElement(icons_1.Icon, { name: s.tool ? 'chevron-up' : 'chevron-down', size: 15 })),
+        s.tool && react_1.default.createElement("div", { className: "tool-body" },
+            react_1.default.createElement("div", { className: "tool-label" }, "\u041A\u0443\u0431\u0438\u043A\u0438"),
+            react_1.default.createElement("div", { className: "dice-grid" }, [4, 6, 8, 10, 12, 20, 100].map(n => react_1.default.createElement("button", { key: n, title: 'Бросить d' + n, onClick: () => { const roll = 1 + Math.floor(Math.random() * n); this.patchWorld({ rolls: [`d${n} → ${roll}`, ...w.rolls].slice(0, 40) }); this.notify(`d${n}: ${roll}`); } },
+                "d",
+                n))),
+            w.rolls.length > 0 && react_1.default.createElement("div", { className: "roll-history" },
+                react_1.default.createElement("strong", null, w.rolls[0]),
+                iconButton('Очистить историю', 'trash-2', () => this.patchWorld({ rolls: [] })),
+                react_1.default.createElement("details", null,
+                    react_1.default.createElement("summary", null,
+                        "\u0418\u0441\u0442\u043E\u0440\u0438\u044F (",
+                        w.rolls.length,
+                        ")"),
+                    w.rolls.map((x, i) => react_1.default.createElement("div", { key: i }, x)))),
+            react_1.default.createElement("div", { className: "tool-label" }, "\u0413\u0435\u043D\u0435\u0440\u0430\u0442\u043E\u0440 \u0438\u043C\u0451\u043D"),
+            react_1.default.createElement("div", { className: "name-generator" },
+                react_1.default.createElement("span", null, s.generated || 'Случайное имя'),
+                iconButton('Сгенерировать имя', 'refresh-cw', () => { const a = ['Эл', 'Ка', 'Та', 'Ми', 'Ор', 'Вей', 'Ар', 'Нор', 'Пепел', 'Лун', 'Гран', 'Сер']; const b = ['ира', 'эль', 'рен', 'вин', 'морн', 'ис', 'дан', 'оль', 'град', 'холм', 'лес', 'форт']; const pick = (l) => l[Math.floor(Math.random() * l.length)]; this.setState({ generated: pick(a) + pick(b) + (Math.random() > .5 ? ' ' + pick(a) + pick(b) : '') }); }),
+                s.generated && iconButton('Копировать имя', 'copy', () => this.copy(s.generated))),
+            react_1.default.createElement("div", { className: "tool-label" }, "\u0418\u0433\u0440\u043E\u0432\u043E\u0435 \u0432\u0440\u0435\u043C\u044F"),
+            react_1.default.createElement("div", { className: "counters" }, [['День', 'day'], ['Ход', 'turn']].map(([l, k]) => react_1.default.createElement("div", { key: k },
+                react_1.default.createElement("small", null, l),
+                react_1.default.createElement("div", null,
+                    react_1.default.createElement("button", { onClick: () => this.patchWorld({ [k]: Math.max(1, w[k] - 1) }) }, "\u2212"),
+                    react_1.default.createElement("b", null, w[k]),
+                    react_1.default.createElement("button", { onClick: () => this.patchWorld({ [k]: w[k] + 1 }) }, "+"))))),
+            react_1.default.createElement("div", { className: "timer" },
+                react_1.default.createElement("code", null, timeString(s.timer)),
+                iconButton(s.running ? 'Пауза' : 'Старт', 'play', () => this.setState({ running: !s.running })),
+                iconButton('Сброс таймера', 'rotate-ccw', () => this.setState({ timer: 0, running: false }))))); }
+    edgeModal(id) { const e = this.world().edges.find(x => x.id === id); if (e && !this.state.safe)
+        this.modal('edge', { ...e }); }
+    connect(source, target) { if (this.state.safe || source === target)
+        return; this.modal('edge', { source, target, label: '', type: 'normal' }); }
+    graph() { const s = this.state; const all = this.entities(); const arcs = Array.from(new Set(all.map(e => e.arc).filter(Boolean))).sort(); const visibleEdges = this.world().edges.filter(e => !s.safe || e.type !== 'secret'); let focusIds = new Set(); if (s.graphFocus && all.some(e => e.id === s.graphFocus)) {
+        focusIds.add(s.graphFocus);
+        const allowed = new Set(all.map(e => e.id));
+        for (let i = 0; i < s.graphDepth; i++) {
+            const next = new Set(focusIds);
+            for (const e of visibleEdges) {
+                if (allowed.has(e.source) && allowed.has(e.target)) {
+                    if (focusIds.has(e.source))
+                        next.add(e.target);
+                    if (focusIds.has(e.target))
+                        next.add(e.source);
+                }
+            }
+            focusIds = next;
+        }
+    } const entities = all.filter(e => focusIds.size ? focusIds.has(e.id) : (s.graphFilter === 'all' || e.kind === s.graphFilter) && (!s.graphArc || e.arc === s.graphArc)); const ids = new Set(entities.map(e => e.id)); const edges = visibleEdges.filter(e => ids.has(e.source) && ids.has(e.target)); if (s.graphMentions)
+        entities.forEach(e => e.blocks.filter(b => !s.safe || b.type !== 'secret').forEach(b => Array.from(b.text.matchAll(/\[\[([^\]]+)\]\]/g)).forEach(m => { const target = resolveLink(this.world(), m[1].split('|').pop()); if (target && target.id !== e.id && ids.has(target.id) && !edges.some(x => x.source === e.id && x.target === target.id))
+            edges.push({ id: 'mention-' + e.id + '-' + target.id, source: e.id, target: target.id, label: 'Упоминание', type: b.type === 'secret' ? 'secret' : 'normal' }); }))); return react_1.default.createElement("div", { className: "view graph-view" },
+        react_1.default.createElement("div", { className: "view-heading" },
+            react_1.default.createElement("div", null,
+                react_1.default.createElement("div", { className: "eyebrow" }, "\u041D\u0410\u0420\u0420\u0410\u0422\u0418\u0412\u041D\u0410\u042F \u0410\u0420\u0425\u0418\u0422\u0415\u041A\u0422\u0423\u0420\u0410"),
+                react_1.default.createElement("h1", null, "\u0421\u0445\u0435\u043C\u0430 \u0441\u044E\u0436\u0435\u0442\u0430"),
+                react_1.default.createElement("p", null, "\u0412\u0438\u0437\u0443\u0430\u043B\u0438\u0437\u0438\u0440\u0443\u0439\u0442\u0435 \u0432\u0435\u0442\u0432\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u0438\u0447\u0438\u043D\u043D\u043E-\u0441\u043B\u0435\u0434\u0441\u0442\u0432\u0435\u043D\u043D\u044B\u0435 \u0441\u0432\u044F\u0437\u0438 \u0438 \u0432\u044B\u0431\u043E\u0440\u044B.")),
+            !s.safe && button('Связать', 'link', () => { var _a; return this.modal('edge', { source: ((_a = entities[0]) === null || _a === void 0 ? void 0 : _a.id) || '', target: '', label: '', type: 'normal' }); }, 'primary')),
+        react_1.default.createElement("div", { className: "view-toolbar" },
+            react_1.default.createElement("select", { "aria-label": "\u0424\u0438\u043B\u044C\u0442\u0440 \u0433\u0440\u0430\u0444\u0430", value: s.graphFilter, onChange: ev => this.setState({ graphFilter: ev.target.value, graphFocus: '' }) },
+                react_1.default.createElement("option", { value: "all" }, "\u0412\u0441\u0435 \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u0438"),
+                model_1.kinds.map(k => react_1.default.createElement("option", { key: k }, k))),
+            react_1.default.createElement("select", { "aria-label": "\u0421\u044E\u0436\u0435\u0442\u043D\u0430\u044F \u0430\u0440\u043A\u0430", value: s.graphArc, onChange: ev => this.setState({ graphArc: ev.target.value, graphFocus: '' }) },
+                react_1.default.createElement("option", { value: "" }, "\u0412\u0441\u0435 \u0430\u0440\u043A\u0438"),
+                arcs.map(a => react_1.default.createElement("option", { key: a }, a))),
+            react_1.default.createElement("button", { className: 'btn outline ' + (s.graphFocus ? 'mention-active' : ''), disabled: !s.graphFocus && !ids.has(s.data.selected), onClick: () => this.setState({ graphFocus: s.graphFocus ? '' : s.data.selected }) },
+                react_1.default.createElement(icons_1.Icon, { name: "workflow", size: 14 }),
+                s.graphFocus ? 'Весь граф' : 'Фокус'),
+            s.graphFocus && react_1.default.createElement("select", { "aria-label": "\u0413\u043B\u0443\u0431\u0438\u043D\u0430 \u0444\u043E\u043A\u0443\u0441\u0430", value: s.graphDepth, onChange: ev => this.setState({ graphDepth: Number(ev.target.value) }) },
+                react_1.default.createElement("option", { value: 1 }, "1 \u0443\u0440\u043E\u0432\u0435\u043D\u044C"),
+                react_1.default.createElement("option", { value: 2 }, "2 \u0443\u0440\u043E\u0432\u043D\u044F"),
+                react_1.default.createElement("option", { value: 3 }, "3 \u0443\u0440\u043E\u0432\u043D\u044F")),
+            !s.safe && button('Авто-раскладка', 'layout-grid', () => { const depth = {}; entities.forEach(e => depth[e.id] = 0); for (let i = 0; i < entities.length; i++)
+                edges.forEach(e => { if (depth[e.target] < Math.min(depth[e.source] + 1, entities.length - 1))
+                    depth[e.target] = Math.min(depth[e.source] + 1, entities.length - 1); }); const counts = {}; const positions = {}; entities.forEach(e => { const col = depth[e.id]; const row = counts[col] || 0; counts[col] = row + 1; positions[e.id] = { x: 40 + col * 275, y: 50 + row * 145 }; }); this.updateWorld(w => ({ ...w, entities: w.entities.map(e => positions[e.id] ? { ...e, ...positions[e.id] } : e) })); this.notify('Узлы выровнены'); }, 'outline'),
+            !s.safe && button('Узел', 'plus', () => this.create(s.graphFilter === 'all' ? 'Событие' : s.graphFilter), 'outline'),
+            react_1.default.createElement("button", { className: 'btn outline ' + (s.graphMentions ? 'mention-active' : ''), onClick: () => this.setState({ graphMentions: !s.graphMentions }) },
+                react_1.default.createElement(icons_1.Icon, { name: "link", size: 14 }),
+                " \u0423\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F"),
+            react_1.default.createElement("div", { className: "toolbar-spacer" }),
+            react_1.default.createElement("span", { className: "legend" },
+                react_1.default.createElement("i", null),
+                " \u0421\u0432\u044F\u0437\u044C"),
+            react_1.default.createElement("span", { className: "legend orange" },
+                react_1.default.createElement("i", null),
+                " \u0412\u044B\u0431\u043E\u0440"),
+            react_1.default.createElement("span", { className: "legend", style: { color: "#318c73" } }, "\u25CF \u041F\u0440\u0438\u0447\u0438\u043D\u0430 / \u0441\u043B\u0435\u0434\u0441\u0442\u0432\u0438\u0435"),
+            react_1.default.createElement("span", { className: "legend", style: { color: "#c44d6a" } }, "\u25CF \u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442"),
+            !s.safe && react_1.default.createElement("span", { className: "legend dashed" },
+                react_1.default.createElement("i", null),
+                " \u0421\u043A\u0440\u044B\u0442\u0430\u044F")),
+        react_1.default.createElement("div", { className: "graph-canvas" },
+            react_1.default.createElement(graph_1.GraphSurface, { key: this.world().id + ':' + s.graphFilter + ':' + s.graphArc + ':' + s.graphFocus + ':' + s.graphDepth, entities: entities, edges: edges, selected: s.data.selected, onSelect: (id) => this.select(id), onOpen: (id) => this.open(id), onMove: (id, x, y) => !s.safe && this.edit(id, { x, y }), onConnect: (a, b) => this.connect(a, b), onEdge: (id) => this.edgeModal(id), safe: s.safe })),
+        react_1.default.createElement("div", { className: "view-footer" },
+            entities.length,
+            " \u0443\u0437\u043B\u043E\u0432 \u00B7 ",
+            edges.length,
+            " \u0441\u0432\u044F\u0437\u0435\u0439 ",
+            react_1.default.createElement("span", null, "\u0414\u0432\u043E\u0439\u043D\u043E\u0439 \u043A\u043B\u0438\u043A \u2014 \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0443"))); }
+    mapView() { const w = this.world(), s = this.state; const pins = this.entities().filter(e => e.pin && (s.mapFilter === 'all' || (s.mapFilter === 'city' ? e.kind === 'Локация' && e.fields['Тип'] === 'Город' : s.mapFilter === 'secret' ? (0, model_1.isHidden)(e) : e.kind === s.mapFilter))); const e = this.selected(); const chosen = (e === null || e === void 0 ? void 0 : e.pin) ? e : undefined; return react_1.default.createElement("div", { className: "view map-view" },
+        react_1.default.createElement("div", { className: "view-heading" },
+            react_1.default.createElement("div", null,
+                react_1.default.createElement("div", { className: "eyebrow" }, "\u0410\u0422\u041B\u0410\u0421 \u041C\u0418\u0420\u0410"),
+                react_1.default.createElement("h1", null, "\u041A\u0430\u0440\u0442\u0430 \u043C\u0438\u0440\u0430"),
+                react_1.default.createElement("p", null, "\u041E\u0442\u043C\u0435\u0447\u0430\u0439\u0442\u0435 \u043C\u0435\u0441\u0442\u0430, \u043A\u0432\u0435\u0441\u0442\u044B \u0438 \u0442\u043E\u0447\u043A\u0438 \u0438\u043D\u0442\u0435\u0440\u0435\u0441\u0430.")),
+            !s.safe && button('Загрузить карту', 'upload', () => { var _a; return (_a = this.mapInput) === null || _a === void 0 ? void 0 : _a.click(); }, 'outline')),
+        react_1.default.createElement("div", { className: "view-toolbar" },
+            react_1.default.createElement("select", { "aria-label": "\u0421\u043B\u043E\u0439 \u043A\u0430\u0440\u0442\u044B", value: s.mapFilter, onChange: ev => this.setState({ mapFilter: ev.target.value }) },
+                react_1.default.createElement("option", { value: "all" }, "\u0412\u0441\u0435 \u0441\u043B\u043E\u0438"),
+                react_1.default.createElement("option", { value: "city" }, "\u0413\u043E\u0440\u043E\u0434\u0430"),
+                react_1.default.createElement("option", null, "\u041B\u043E\u043A\u0430\u0446\u0438\u044F"),
+                react_1.default.createElement("option", null, "\u041A\u0432\u0435\u0441\u0442"),
+                !s.safe && react_1.default.createElement("option", { value: "secret" }, "\u0421\u0435\u043A\u0440\u0435\u0442\u043D\u044B\u0435")),
+            !s.safe && button(s.mapAdd ? 'Отменить' : 'Добавить пин', s.mapAdd ? 'x' : 'map-pin', () => this.setState({ mapAdd: !s.mapAdd }), s.mapAdd ? 'primary' : 'outline'),
+            react_1.default.createElement("div", { className: "toolbar-spacer" }),
+            iconButton('Уменьшить', 'minus', () => this.setState({ mapZoom: Math.max(.4, s.mapZoom / 1.2) })),
+            react_1.default.createElement("span", { className: "zoom-label" },
+                Math.round(s.mapZoom * 100),
+                "%"),
+            iconButton('Увеличить', 'plus', () => this.setState({ mapZoom: Math.min(5, s.mapZoom * 1.2) })),
+            iconButton('Сбросить вид', 'maximize', () => this.setState({ mapZoom: 1, mapPan: { x: 0, y: 0 } }))),
+        react_1.default.createElement("div", { className: 'map-canvas ' + (s.mapAdd ? 'placing' : ''), onWheel: ev => this.setState({ mapZoom: Math.max(.4, Math.min(5, s.mapZoom * (ev.deltaY > 0 ? .9 : 1.1))) }), onMouseDown: ev => { if (s.mapAdd || ev.target.closest('button'))
+                return; this.mapDrag = { x: ev.clientX, y: ev.clientY, pan: s.mapPan }; ev.preventDefault(); }, onMouseMove: ev => { if (this.mapDrag)
+                this.setState({ mapPan: { x: this.mapDrag.pan.x + ev.clientX - this.mapDrag.x, y: this.mapDrag.pan.y + ev.clientY - this.mapDrag.y } }); }, onMouseUp: () => this.mapDrag = null, onMouseLeave: () => this.mapDrag = null, onTouchStart: ev => { if (!s.mapAdd && !ev.target.closest('button')) {
+                const t = ev.touches[0];
+                this.mapDrag = { x: t.clientX, y: t.clientY, pan: s.mapPan };
+            } }, onTouchMove: ev => { if (this.mapDrag) {
+                const t = ev.touches[0];
+                this.setState({ mapPan: { x: this.mapDrag.pan.x + t.clientX - this.mapDrag.x, y: this.mapDrag.pan.y + t.clientY - this.mapDrag.y } });
+            } }, onTouchEnd: () => this.mapDrag = null },
+            w.map ? react_1.default.createElement("div", { className: "map-image-wrap", style: { transform: `translate(${s.mapPan.x}px,${s.mapPan.y}px) scale(${s.mapZoom})` }, onClick: ev => { if (s.safe || !s.mapAdd || !this.mapImage)
+                    return; const r = this.mapImage.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height; if (x >= 0 && x <= 1 && y >= 0 && y <= 1)
+                    this.modal('pin', { x, y, id: (chosen === null || chosen === void 0 ? void 0 : chosen.id) || '' }); } },
+                react_1.default.createElement("img", { draggable: false, ref: r => this.mapImage = r, src: w.map }),
+                pins.map(p => react_1.default.createElement("button", { key: p.id, title: p.name, className: 'map-pin ' + (p.kind === 'Квест' ? 'orange' : '') + ((chosen === null || chosen === void 0 ? void 0 : chosen.id) === p.id ? ' selected' : ''), style: { left: (p.pin.x * 100) + '%', top: (p.pin.y * 100) + '%' }, onClick: ev => { ev.stopPropagation(); this.select(p.id); } },
+                    react_1.default.createElement(icons_1.Icon, { name: model_1.icons[p.kind], size: 18 }),
+                    react_1.default.createElement("span", null, p.name)))) : react_1.default.createElement("div", { className: "empty-state" },
+                react_1.default.createElement(icons_1.Icon, { name: "map", size: 38 }),
+                react_1.default.createElement("h2", null, "\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u0435 \u043A\u0430\u0440\u0442\u0443 \u043C\u0438\u0440\u0430"),
+                react_1.default.createElement("p", null, "\u041B\u044E\u0431\u043E\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435, \u043F\u043B\u0430\u043D \u0433\u043E\u0440\u043E\u0434\u0430 \u0438\u043B\u0438 \u043A\u0430\u0440\u0442\u0430 Minecraft."),
+                !s.safe && button('Выбрать изображение', 'upload', () => { var _a; return (_a = this.mapInput) === null || _a === void 0 ? void 0 : _a.click(); }, 'primary')),
+            chosen && react_1.default.createElement("div", { className: "map-detail" },
+                react_1.default.createElement("div", { className: "section-heading" },
+                    react_1.default.createElement("strong", null, chosen.name),
+                    iconButton('Закрыть карточку', 'x', () => (0, store_1.change)(d => ({ ...d, selected: '' })))),
+                react_1.default.createElement("p", null, chosen.summary),
+                chosen.fields.X && react_1.default.createElement("code", null,
+                    chosen.fields.X,
+                    ", ",
+                    chosen.fields.Y,
+                    ", ",
+                    chosen.fields.Z),
+                react_1.default.createElement("small", null, "\u0410\u043A\u0442\u0438\u0432\u043D\u044B\u0435 \u043A\u0432\u0435\u0441\u0442\u044B"),
+                this.entities().filter(q => q.kind === 'Квест' && q.fields['Локация'] === chosen.name && q.status === 'Активен').map(q => react_1.default.createElement("button", { className: "wiki-link orange", key: q.id, onClick: () => this.open(q.id) }, q.name)),
+                button('Открыть карточку', 'arrow-up-right', () => this.open(chosen.id), 'outline'),
+                !s.safe && button('Убрать пин', 'trash-2', () => this.edit(chosen.id, { pin: undefined }), 'subtle'))),
+        react_1.default.createElement("div", { className: "view-footer" },
+            pins.length,
+            " \u043C\u0430\u0440\u043A\u0435\u0440\u043E\u0432 ",
+            react_1.default.createElement("span", null, s.mapAdd ? 'Кликните по карте, чтобы поставить пин' : 'Колесо — масштаб · перетаскивание — панорама'))); }
+    timeline() { const es = this.filtered().filter(e => e.date || e.arc).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')); const groups = Array.from(new Set(es.map(e => e.arc || 'Без арки'))); return react_1.default.createElement("div", { className: "view timeline-view" },
+        react_1.default.createElement("div", { className: "view-heading" },
+            react_1.default.createElement("div", null,
+                react_1.default.createElement("div", { className: "eyebrow" }, "\u041B\u0415\u0422\u041E\u041F\u0418\u0421\u042C"),
+                react_1.default.createElement("h1", null, "\u0425\u0440\u043E\u043D\u043E\u043B\u043E\u0433\u0438\u044F"),
+                react_1.default.createElement("p", null, "\u041F\u0440\u043E\u0441\u043B\u0435\u0434\u0438\u0442\u0435 \u0440\u0430\u0437\u0432\u0438\u0442\u0438\u0435 \u0438\u0441\u0442\u043E\u0440\u0438\u0438 \u043F\u043E \u0434\u0430\u0442\u0430\u043C \u0438 \u0441\u044E\u0436\u0435\u0442\u043D\u044B\u043C \u0430\u0440\u043A\u0430\u043C.")),
+            !this.state.safe && button('Событие', 'plus', () => this.create('Событие'), 'primary')),
+        react_1.default.createElement("div", { className: "timeline-content" }, groups.length ? groups.map(g => react_1.default.createElement("section", { key: g, className: "timeline-group" },
+            react_1.default.createElement("h3", null,
+                react_1.default.createElement("span", { className: "timeline-arc-dot" }),
+                g),
+            es.filter(e => (e.arc || 'Без арки') === g).map(e => react_1.default.createElement("button", { key: e.id, className: "timeline-item", onClick: () => this.open(e.id) },
+                react_1.default.createElement("span", { className: "timeline-date" }, e.date || 'Без даты'),
+                react_1.default.createElement("span", { className: 'timeline-dot ' + (e.priority === 'Основной' ? 'orange' : '') }),
+                react_1.default.createElement("div", { className: "timeline-card" },
+                    react_1.default.createElement("div", { className: "mini-icon" },
+                        react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind] })),
+                    react_1.default.createElement("div", null,
+                        react_1.default.createElement("strong", null, e.name),
+                        react_1.default.createElement("p", null, e.summary),
+                        react_1.default.createElement("span", { className: "pill purple" }, e.status)),
+                    react_1.default.createElement(icons_1.Icon, { name: "arrow-up-right", size: 16 })))))) : react_1.default.createElement("div", { className: "empty-state" },
+            react_1.default.createElement(icons_1.Icon, { name: "calendar", size: 35 }),
+            react_1.default.createElement("h2", null, "\u041F\u043E\u043A\u0430 \u043D\u0435\u0442 \u0441\u043E\u0431\u044B\u0442\u0438\u0439"),
+            react_1.default.createElement("p", null, "\u0423\u043A\u0430\u0436\u0438\u0442\u0435 \u0434\u0430\u0442\u0443 \u0438\u043B\u0438 \u0430\u0440\u043A\u0443 \u0443 \u043B\u044E\u0431\u043E\u0439 \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u0438.")))); }
+    table() { const s = this.state, es = this.filtered().slice().sort((a, b) => String(a[s.sort] || '').localeCompare(String(b[s.sort] || ''), 'ru') * s.sortDir); const cols = [['name', 'Название'], ['kind', 'Тип'], ['status', 'Статус'], ['priority', 'Приоритет'], ['tags', 'Теги'], ['date', 'Дата']]; return react_1.default.createElement("div", { className: "view database-view" },
+        react_1.default.createElement("div", { className: "view-heading" },
+            react_1.default.createElement("div", null,
+                react_1.default.createElement("div", { className: "eyebrow" }, "\u0411\u0418\u0411\u041B\u0418\u041E\u0422\u0415\u041A\u0410 \u0421\u0423\u0429\u041D\u041E\u0421\u0422\u0415\u0419"),
+                react_1.default.createElement("h1", null, "\u0411\u0430\u0437\u0430 \u0434\u0430\u043D\u043D\u044B\u0445"),
+                react_1.default.createElement("p", null, "\u0412\u0441\u0435 \u043C\u0430\u0442\u0435\u0440\u0438\u0430\u043B\u044B \u043C\u0438\u0440\u0430 \u0432 \u043E\u0434\u043D\u043E\u043C \u0441\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u043C \u043F\u0440\u043E\u0441\u0442\u0440\u0430\u043D\u0441\u0442\u0432\u0435.")),
+            !s.safe && button('Создать', 'plus', () => this.create(), 'primary')),
+        react_1.default.createElement("div", { className: "view-toolbar" },
+            react_1.default.createElement(icons_1.Icon, { name: "search" }),
+            react_1.default.createElement("input", { placeholder: "\u041F\u043E\u0438\u0441\u043A \u043F\u043E \u0431\u0430\u0437\u0435\u2026", value: s.search, onChange: ev => this.setState({ search: ev.target.value }) }),
+            react_1.default.createElement("select", { value: s.filter, onChange: ev => this.setState({ filter: ev.target.value }) },
+                react_1.default.createElement("option", { value: "all" }, "\u0412\u0441\u0435 \u0442\u0438\u043F\u044B"),
+                model_1.kinds.map(k => react_1.default.createElement("option", { key: k }, k))),
+            react_1.default.createElement("select", { value: s.statusFilter, onChange: ev => this.setState({ statusFilter: ev.target.value }) },
+                react_1.default.createElement("option", { value: "all" }, "\u0412\u0441\u0435 \u0441\u0442\u0430\u0442\u0443\u0441\u044B"),
+                Array.from(new Set(this.entities().map(e => e.status))).map(x => react_1.default.createElement("option", { key: x }, x))),
+            react_1.default.createElement("div", { className: "toolbar-spacer" }),
+            react_1.default.createElement("span", null,
+                es.length,
+                " \u0437\u0430\u043F\u0438\u0441\u0435\u0439")),
+        react_1.default.createElement("div", { className: "db-scroll" },
+            react_1.default.createElement("table", { className: "db-table" },
+                react_1.default.createElement("thead", null,
+                    react_1.default.createElement("tr", null, cols.map(([k, l]) => react_1.default.createElement("th", { key: k },
+                        react_1.default.createElement("button", { onClick: () => this.setState({ sort: k, sortDir: s.sort === k ? -s.sortDir : 1 }) },
+                            l,
+                            s.sort === k && react_1.default.createElement(icons_1.Icon, { name: s.sortDir === 1 ? 'chevron-up' : 'chevron-down', size: 13 })))))),
+                react_1.default.createElement("tbody", null, es.map(e => react_1.default.createElement("tr", { key: e.id, onClick: () => this.open(e.id) },
+                    react_1.default.createElement("td", null,
+                        react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind] }),
+                        react_1.default.createElement("strong", null, e.name)),
+                    react_1.default.createElement("td", null,
+                        react_1.default.createElement("span", { className: "pill purple" }, e.kind)),
+                    react_1.default.createElement("td", null, e.status),
+                    react_1.default.createElement("td", null, e.priority && react_1.default.createElement("span", { className: 'pill ' + (e.priority === 'Основной' ? 'orange' : 'neutral') }, e.priority)),
+                    react_1.default.createElement("td", null, e.tags),
+                    react_1.default.createElement("td", { className: "mono" }, e.date || '—'))))),
+            !es.length && react_1.default.createElement("div", { className: "empty-state" },
+                react_1.default.createElement("p", null, "\u041D\u0435\u0442 \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u0437\u0430\u043F\u0438\u0441\u0435\u0439.")))); }
+    modalView() {
+        const s = this.state, f = s.form, m = s.modal, w = this.world();
+        if (!m)
+            return null;
+        const close = () => this.setState({ modal: '' });
+        if (m === 'print')
+            return react_1.default.createElement("div", { className: "modal-overlay" },
+                react_1.default.createElement("div", { className: "modal print-modal" },
+                    react_1.default.createElement("div", { className: "modal-head" },
+                        react_1.default.createElement("h2", null,
+                            "\u041B\u043E\u0440\u0431\u0443\u043A \u00B7 ",
+                            w.name),
+                        iconButton('Закрыть', 'x', close)),
+                    react_1.default.createElement("div", { className: "print-actions" }, button('Печать / сохранить PDF', 'printer', () => window.print(), 'primary')),
+                    react_1.default.createElement("div", { className: "print-content" },
+                        react_1.default.createElement("h1", null, w.name),
+                        react_1.default.createElement("p", null, w.description),
+                        this.entities().map(e => react_1.default.createElement("section", { key: e.id },
+                            react_1.default.createElement("h2", null, e.name),
+                            react_1.default.createElement("p", null,
+                                e.kind,
+                                " \u00B7 ",
+                                e.status),
+                            react_1.default.createElement("p", null, e.summary),
+                            e.blocks.filter(b => !s.safe || b.type !== 'secret').map(b => react_1.default.createElement("div", { key: b.id, className: 'print-block ' + b.type },
+                                b.type === 'secret' ? 'Секрет мастера: ' : b.type === 'read' ? 'Для игроков: ' : '',
+                                this.rich(b.text))),
+                            e.tasks.map(t => react_1.default.createElement("p", { key: t.id },
+                                t.done ? '☑' : '☐',
+                                " ",
+                                t.text)))))));
+        if (m === 'image')
+            return react_1.default.createElement("div", { className: "modal-overlay", onClick: close },
+                react_1.default.createElement("div", { className: "image-modal" },
+                    react_1.default.createElement("img", { src: f.src })));
+        const titles = { create: 'Новая сущность', world: 'Создать мир', clean: 'Создать чистый мир', folder: 'Новая папка', field: 'Кастомный атрибут', edge: f.id ? 'Редактировать связь' : 'Новая связь', pin: 'Поставить пин', confirm: f.title, settings: 'Настройки мира' };
+        const input = (label, key, placeholder = '') => react_1.default.createElement("label", { className: "modal-field" },
+            react_1.default.createElement("span", null, label),
+            react_1.default.createElement("input", { autoFocus: key === 'name', value: f[key] || '', placeholder: placeholder, onChange: ev => this.form({ [key]: ev.target.value }) }));
+        const select = (label, key, options) => react_1.default.createElement("label", { className: "modal-field" },
+            react_1.default.createElement("span", null, label),
+            react_1.default.createElement("select", { value: f[key] || '', onChange: ev => this.form({ [key]: ev.target.value }) }, options.map(([v, l]) => react_1.default.createElement("option", { key: v, value: v }, l))));
+        const opts = [['', 'Выберите сущность'], ...w.entities.map(e => [e.id, e.name])];
+        const folders = [['', 'Без папки'], ...w.folders.map(x => [x.id, x.name])];
+        const submit = () => { var _a, _b, _c; if (m === 'create')
+            return this.newEntity(); if (m === 'world' || m === 'clean')
+            return this.addWorld(m === 'clean'); if (m === 'confirm') {
+            f.action();
+            close();
+            return;
+        } if (m === 'folder') {
+            if (!((_a = f.name) === null || _a === void 0 ? void 0 : _a.trim()))
+                return;
+            this.patchWorld({ folders: [...w.folders, { id: (0, model_1.uid)(), name: f.name.trim(), parent: f.parent || '' }] });
+        } if (m === 'field') {
+            const e = w.entities.find(x => x.id === f.id);
+            if (!e || !((_b = f.name) === null || _b === void 0 ? void 0 : _b.trim()))
+                return;
+            this.editField(e, f.name.trim(), f.value || '');
+        } if (m === 'edge') {
+            if (!f.source || !f.target || f.source === f.target)
+                return this.notify('Выберите две разные сущности');
+            const edge = { id: f.id || (0, model_1.uid)(), source: f.source, target: f.target, label: f.label || '', type: f.type || 'normal' };
+            this.patchWorld({ edges: f.id ? w.edges.map(x => x.id === f.id ? edge : x) : [...w.edges, edge] });
+        } if (m === 'pin') {
+            if (!f.id)
+                return this.notify('Выберите сущность');
+            this.edit(f.id, { pin: { x: f.x, y: f.y } });
+            this.setState({ mapAdd: false });
+            this.select(f.id);
+        } if (m === 'settings') {
+            if (!((_c = f.name) === null || _c === void 0 ? void 0 : _c.trim()))
+                return;
+            this.patchWorld({ name: f.name.trim(), description: f.description || '' });
+        } close(); };
+        return react_1.default.createElement("div", { className: "modal-overlay", onMouseDown: ev => { if (ev.target === ev.currentTarget)
+                close(); } },
+            react_1.default.createElement("form", { className: "modal", onSubmit: ev => { ev.preventDefault(); submit(); } },
+                react_1.default.createElement("div", { className: "modal-head" },
+                    react_1.default.createElement("h2", null, titles[m]),
+                    iconButton('Закрыть', 'x', close)),
+                react_1.default.createElement("div", { className: "modal-body" },
+                    m === 'create' && react_1.default.createElement(react_1.default.Fragment, null,
+                        input('Название', 'name', 'Например, Пепельный город'),
+                        select('Тип', 'kind', model_1.kinds.map(k => [k, k])),
+                        select('Папка', 'folder', folders)),
+                    (m === 'world' || m === 'clean') && react_1.default.createElement(react_1.default.Fragment, null,
+                        m === 'clean' && react_1.default.createElement("div", { className: "notice" }, "\u0414\u0435\u043C\u043E\u043D\u0441\u0442\u0440\u0430\u0446\u0438\u043E\u043D\u043D\u044B\u0439 \u043C\u0438\u0440 \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0451\u043D. \u0414\u0440\u0443\u0433\u0438\u0435 \u043C\u0438\u0440\u044B \u043D\u0435 \u0438\u0437\u043C\u0435\u043D\u044F\u0442\u0441\u044F."),
+                        input('Название мира', 'name', 'Мой новый мир')),
+                    m === 'folder' && react_1.default.createElement(react_1.default.Fragment, null,
+                        input('Название папки', 'name'),
+                        select('Родительская папка', 'parent', folders)),
+                    m === 'field' && react_1.default.createElement(react_1.default.Fragment, null,
+                        input('Название поля', 'name'),
+                        input('Значение', 'value')),
+                    m === 'edge' && react_1.default.createElement(react_1.default.Fragment, null,
+                        select('Источник', 'source', opts),
+                        select('Цель', 'target', opts),
+                        input('Подпись', 'label', 'Открывает портал…'),
+                        select('Тип связи', 'type', [['normal', 'Логическая'], ['cause', 'Причина'], ['effect', 'Последствие'], ['belongs', 'Принадлежность'], ['conflict', 'Конфликт'], ['dependency', 'Зависимость'], ['choice', 'Выбор'], ['secret', 'Скрытая']])),
+                    m === 'pin' && select('Карточка', 'id', opts.filter(([id]) => !id || ['Квест', 'Локация'].includes(w.entities.find(e => e.id === id).kind))),
+                    m === 'confirm' && react_1.default.createElement("p", null, f.description),
+                    m === 'settings' && react_1.default.createElement(react_1.default.Fragment, null,
+                        input('Название', 'name'),
+                        input('Описание', 'description'))),
+                react_1.default.createElement("div", { className: "modal-foot" },
+                    m === 'edge' && f.id && react_1.default.createElement("button", { type: "button", className: "btn danger", onClick: () => { this.patchWorld({ edges: w.edges.filter(x => x.id !== f.id) }); close(); } }, "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0441\u0432\u044F\u0437\u044C"),
+                    react_1.default.createElement("div", { className: "toolbar-spacer" }),
+                    react_1.default.createElement("button", { type: "button", className: "btn outline", onClick: close }, "\u041E\u0442\u043C\u0435\u043D\u0430"),
+                    react_1.default.createElement("button", { type: "submit", className: "btn primary" }, m === 'confirm' ? 'Удалить' : m === 'create' || m === 'world' || m === 'folder' || m === 'clean' ? 'Создать' : 'Сохранить'))));
+    }
+    palette() { const s = this.state; const es = this.entities().filter(e => matches(s.safe ? { ...e, blocks: e.blocks.filter(b => b.type !== 'secret') } : e, s.paletteQuery)).sort((a, b) => Number(b.name.toLowerCase().includes(s.paletteQuery.toLowerCase())) - Number(a.name.toLowerCase().includes(s.paletteQuery.toLowerCase()))).slice(0, 12); return react_1.default.createElement("div", { className: "modal-overlay", onMouseDown: ev => { if (ev.target === ev.currentTarget)
+            this.setState({ palette: false }); } },
+        react_1.default.createElement("div", { className: "palette" },
+            react_1.default.createElement("div", { className: "palette-input" },
+                react_1.default.createElement(icons_1.Icon, { name: "search", size: 22 }),
+                react_1.default.createElement("input", { autoFocus: true, placeholder: "\u041D\u0430\u0439\u0442\u0438 \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u044C \u0438\u043B\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u0443\u2026", value: s.paletteQuery, onChange: ev => this.setState({ paletteQuery: ev.target.value }), onKeyDown: ev => { if (ev.key === 'Enter' && es[0])
+                        this.open(es[0].id); } }),
+                react_1.default.createElement("kbd", null, "Esc")),
+            react_1.default.createElement("div", { className: "palette-results" },
+                react_1.default.createElement("div", { className: "menu-caption" }, "\u0421\u0423\u0429\u041D\u041E\u0421\u0422\u0418"),
+                es.map(e => react_1.default.createElement("button", { key: e.id, onClick: () => this.open(e.id) },
+                    react_1.default.createElement("div", { className: "mini-icon" },
+                        react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind] })),
+                    react_1.default.createElement("div", null,
+                        react_1.default.createElement("strong", null, e.name),
+                        react_1.default.createElement("small", null,
+                            e.kind,
+                            " \u00B7 ",
+                            e.status)),
+                    react_1.default.createElement(icons_1.Icon, { name: "arrow-up-right", size: 15 }))),
+                !es.length && react_1.default.createElement("p", { className: "muted" }, "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E."),
+                react_1.default.createElement("div", { className: "menu-caption" }, "\u041A\u041E\u041C\u0410\u041D\u0414\u042B"),
+                tabs.filter(t => t[2].toLowerCase().includes(s.paletteQuery.toLowerCase())).map(([id, ic, l]) => react_1.default.createElement("button", { key: id, onClick: () => this.setState({ tab: id, palette: false }) },
+                    react_1.default.createElement(icons_1.Icon, { name: ic }),
+                    l)),
+                !s.safe && 'создать сущность'.includes(s.paletteQuery.toLowerCase()) && react_1.default.createElement("button", { onClick: () => this.create() },
+                    react_1.default.createElement(icons_1.Icon, { name: "plus" }),
+                    "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u044C")))); }
+    render() {
+        const s = this.state, w = this.world();
+        return react_1.default.createElement("div", { className: 'workspace ' + (s.zen ? 'zen' : '') + (s.sidebar && !s.zen ? ' has-sidebar' : '') + (s.inspector && !s.zen ? ' has-inspector' : '') },
+            s.sidebar && !s.zen && this.sidebar(),
+            react_1.default.createElement("main", { className: "main" },
+                this.header(),
+                w.demo && !s.safe && react_1.default.createElement("div", { className: "demo-banner" },
+                    react_1.default.createElement("div", { className: "demo-icon" },
+                        react_1.default.createElement(icons_1.Icon, { name: "sparkles", size: 16 })),
+                    react_1.default.createElement("div", null,
+                        react_1.default.createElement("strong", null, "\u0412\u044B \u0432 \u0434\u0435\u043C\u043E\u043D\u0441\u0442\u0440\u0430\u0446\u0438\u043E\u043D\u043D\u043E\u043C \u043C\u0438\u0440\u0435"),
+                        react_1.default.createElement("span", null, " \u0418\u0441\u0441\u043B\u0435\u0434\u0443\u0439\u0442\u0435 \u0432\u043E\u0437\u043C\u043E\u0436\u043D\u043E\u0441\u0442\u0438 Fable \u0438\u043B\u0438 \u043D\u0430\u0447\u043D\u0438\u0442\u0435 \u0441 \u0447\u0438\u0441\u0442\u043E\u0433\u043E \u043B\u0438\u0441\u0442\u0430.")),
+                    react_1.default.createElement("button", { onClick: () => this.modal('clean', { name: '' }) },
+                        "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0447\u0438\u0441\u0442\u044B\u0439 \u043C\u0438\u0440 ",
+                        react_1.default.createElement(icons_1.Icon, { name: "arrow-right", size: 14 }))),
+                s.safe && react_1.default.createElement("div", { className: "safe-banner" },
+                    react_1.default.createElement(icons_1.Icon, { name: "eye-off", size: 15 }),
+                    " \u0420\u0435\u0436\u0438\u043C \u0438\u0433\u0440\u043E\u043A\u0430: \u0441\u0435\u043A\u0440\u0435\u0442\u043D\u044B\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438, \u0431\u043B\u043E\u043A\u0438 \u0438 \u0441\u0432\u044F\u0437\u0438 \u0441\u043A\u0440\u044B\u0442\u044B."),
+                s.tab === 'doc' ? this.doc() : s.tab === 'graph' ? this.graph() : s.tab === 'map' ? this.mapView() : s.tab === 'timeline' ? this.timeline() : this.table()),
+            s.inspector && !s.zen && this.inspector(),
+            react_1.default.createElement("input", { hidden: true, type: "file", accept: ".json,application/json", ref: r => this.fileInput = r, onChange: ev => { var _a; const f = (_a = ev.target.files) === null || _a === void 0 ? void 0 : _a[0]; if (f)
+                    this.importWorld(f); ev.target.value = ''; } }),
+            react_1.default.createElement("input", { hidden: true, type: "file", accept: "image/*", ref: r => this.mapInput = r, onChange: async (ev) => { var _a; const f = (_a = ev.target.files) === null || _a === void 0 ? void 0 : _a[0]; if (f)
+                    try {
+                        this.patchWorld({ map: await imageFile(f) });
+                        this.setState({ mapZoom: 1, mapPan: { x: 0, y: 0 } });
+                        this.notify('Карта загружена');
+                    }
+                    catch (err) {
+                        this.notify(err.message);
+                    } } }),
+            s.palette && this.palette(),
+            this.modalView(),
+            s.toast && react_1.default.createElement("div", { className: "toast" },
+                react_1.default.createElement(icons_1.Icon, { name: "info", size: 18 }),
+                s.toast));
+    }
+}
+exports.App = App;
+
+},"zustand/vanilla":function(require,module,exports){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createStore = createStore;
+function createStore(init) { let data = init(); const subs = new Set(); return { getState: () => data, setState: (next, _replace) => { data = next; subs.forEach(fn => fn(data)); }, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); } }; }
+
+}};const cache={};function require(n){if(n==='react')return window.React;if(cache[n])return cache[n].exports;if(!modules[n])throw Error('Unknown module '+n);const m=cache[n]={exports:{}};modules[n](require,m,m.exports);return m.exports;}React.Fragment=React.Fragment||function Fragment(p){return Array.isArray(p.children)?p.children.map((c,i)=>React.isValidElement(c)?React.cloneElement(c,{key:c.key==null?i:c.key}):c):p.children;};ReactDOM.render(React.createElement(require('./app').App),document.getElementById('root'));})();
