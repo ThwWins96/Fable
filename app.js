@@ -108,67 +108,38 @@ const react_1 = __importDefault(require("react"));
 const icons_1 = require("./icons");
 const model_1 = require("./model");
 class GraphSurface extends react_1.default.Component {
-    constructor() {
-        super(...arguments);
-        this.state = { zoom: 1, pan: { x: 15, y: 15 }, link: '', drag: null };
-        this.root = null;
-        this.drag = null;
-        this.fit = () => { const es = this.props.entities; if (!this.root || !es.length)
-            return; const minX = Math.min(...es.map((e) => e.x)), minY = Math.min(...es.map((e) => e.y)), maxX = Math.max(...es.map((e) => e.x + 205)), maxY = Math.max(...es.map((e) => e.y + 95)); const z = Math.max(.18, Math.min(1, (this.root.clientWidth - 44) / (maxX - minX), (this.root.clientHeight - 90) / (maxY - minY))); this.setState({ zoom: z, pan: { x: (this.root.clientWidth - (maxX - minX) * z) / 2 - minX * z, y: Math.max(28, (this.root.clientHeight - (maxY - minY) * z) / 2) - minY * z } }); };
-        this.zoom = (f) => this.setState((s) => ({ zoom: Math.max(.15, Math.min(2.8, s.zoom * f)) }));
-    }
-    componentDidMount() { this.fit(); }
-    render() { const { entities, edges, selected, onSelect, onOpen, onMove, onConnect, onEdge, safe } = this.props; const { zoom, pan, link } = this.state; const es = Object.fromEntries(entities.map((e) => [e.id, e])); const xy = (e) => { var _a; return ((_a = this.state.drag) === null || _a === void 0 ? void 0 : _a.id) === e.id ? this.state.drag : e; }; const maxX = Math.max(1, ...entities.map((e) => Math.abs(e.x) + 210)), maxY = Math.max(1, ...entities.map((e) => Math.abs(e.y) + 95)); return react_1.default.createElement("div", { className: "offline-flow", ref: r => this.root = r, onWheel: ev => this.zoom(ev.deltaY > 0 ? .88 : 1.12), onMouseDown: ev => { if (ev.target.closest('.offline-node,.offline-controls,.offline-mini,.edge-label') || ev.target.tagName.toLowerCase() === 'path')
-            return; this.drag = { type: 'pan', x: ev.clientX, y: ev.clientY, pan }; ev.preventDefault(); }, onMouseMove: ev => { if (!this.drag)
-            return; if (this.drag.type === 'pan')
-            this.setState({ pan: { x: this.drag.pan.x + ev.clientX - this.drag.x, y: this.drag.pan.y + ev.clientY - this.drag.y } });
-        else
-            this.setState({ drag: { id: this.drag.id, x: this.drag.ox + (ev.clientX - this.drag.x) / zoom, y: this.drag.oy + (ev.clientY - this.drag.y) / zoom } }); }, onMouseUp: () => { var _a; if (((_a = this.drag) === null || _a === void 0 ? void 0 : _a.type) === 'node' && this.state.drag) {
-            const p = this.state.drag;
-            onMove(p.id, p.x, p.y);
-        } this.drag = null; this.setState({ drag: null }); }, onTouchStart: ev => { if (ev.target.closest('.offline-node,.offline-controls,.offline-mini,.edge-label'))
-            return; const t = ev.touches[0]; this.drag = { type: 'pan', x: t.clientX, y: t.clientY, pan }; }, onTouchMove: ev => { if (!this.drag)
-            return; const t = ev.touches[0]; if (this.drag.type === 'pan')
-            this.setState({ pan: { x: this.drag.pan.x + t.clientX - this.drag.x, y: this.drag.pan.y + t.clientY - this.drag.y } });
-        else
-            this.setState({ drag: { id: this.drag.id, x: this.drag.ox + (t.clientX - this.drag.x) / zoom, y: this.drag.oy + (t.clientY - this.drag.y) / zoom } }); }, onTouchEnd: () => { var _a; if (((_a = this.drag) === null || _a === void 0 ? void 0 : _a.type) === 'node' && this.state.drag) {
-            const p = this.state.drag;
-            onMove(p.id, p.x, p.y);
-        } this.drag = null; this.setState({ drag: null }); } },
-        react_1.default.createElement("div", { className: "offline-plane", style: { transform: `translate(${pan.x}px,${pan.y}px) scale(${zoom})` } },
-            react_1.default.createElement("svg", { style: { position: 'absolute', overflow: 'visible', pointerEvents: 'none' }, width: "1", height: "1" },
-                react_1.default.createElement("defs", null, Object.keys(model_1.edgeColors).map(t => react_1.default.createElement("marker", { key: t, id: 'arrow-' + t, markerWidth: "8", markerHeight: "8", refX: "7", refY: "4", orient: "auto" },
-                    react_1.default.createElement("path", { d: "M0 0L8 4 0 8Z", fill: (model_1.edgeColors[t] || model_1.edgeColors.normal) })))),
-                edges.map((e) => { const a = xy(es[e.source]), b = xy(es[e.target]); if (!a || !b)
-                    return null; const x = a.x + 205, y = a.y + 45, X = b.x, Y = b.y + 45, d = Math.max(45, Math.abs(X - x) * .48); return react_1.default.createElement("g", { key: e.id },
-                    react_1.default.createElement("path", { d: `M${x},${y} C${x + d},${y} ${X - d},${Y} ${X},${Y}`, fill: "none", stroke: (model_1.edgeColors[e.type] || model_1.edgeColors.normal), strokeWidth: "1.8", strokeDasharray: e.type === 'secret' ? '5 5' : undefined, markerEnd: `url(#arrow-${e.type})` }),
-                    react_1.default.createElement("path", { d: `M${x},${y} C${x + d},${y} ${X - d},${Y} ${X},${Y}`, fill: "none", stroke: "transparent", strokeWidth: "14", style: { pointerEvents: 'stroke', cursor: 'pointer' }, onClick: () => onEdge(e.id) }),
-                    react_1.default.createElement("text", { className: "edge-label", x: (x + X) / 2, y: (y + Y) / 2 - 8, textAnchor: "middle", style: { pointerEvents: 'auto' }, onClick: () => onEdge(e.id) }, e.label || model_1.edgeNames[e.type])); })),
-            entities.map((e) => { const p = xy(e); return react_1.default.createElement("div", { key: e.id, className: "offline-node", style: { left: p.x, top: p.y }, onMouseDown: ev => { if (safe || ev.target.closest('.offline-handle'))
-                    return; this.drag = { type: 'node', id: e.id, x: ev.clientX, y: ev.clientY, ox: e.x, oy: e.y }; ev.preventDefault(); }, onTouchStart: ev => { if (safe || ev.target.closest('.offline-handle'))
-                    return; const t = ev.touches[0]; this.drag = { type: 'node', id: e.id, x: t.clientX, y: t.clientY, ox: e.x, oy: e.y }; }, onClick: () => { if (link && link !== e.id) {
-                    onConnect(link, e.id);
-                    this.setState({ link: '' });
-                }
-                else
-                    onSelect(e.id); }, onDoubleClick: () => onOpen(e.id) },
-                react_1.default.createElement("div", { className: 'flow-card ' + (e.id === selected ? 'chosen ' : '') + (e.priority === 'Основной' ? 'main-quest' : '') },
-                    react_1.default.createElement("div", { className: "flow-type" },
-                        react_1.default.createElement(icons_1.Icon, { name: model_1.icons[e.kind], size: 14 }),
-                        e.kind),
-                    react_1.default.createElement("strong", null, e.name),
-                    react_1.default.createElement("small", null,
-                        e.status,
-                        e.arc ? ' · ' + e.arc : ''),
-                    !safe && react_1.default.createElement("button", { title: "\u041D\u0430\u0447\u0430\u0442\u044C \u0441\u0432\u044F\u0437\u044C", className: "offline-handle", style: { background: link === e.id ? '#f97316' : undefined }, onClick: ev => { ev.stopPropagation(); this.setState({ link: link === e.id ? '' : e.id }); } }))); })),
-        react_1.default.createElement("div", { className: "offline-controls" },
-            [['minus', () => this.zoom(.8)], ['plus', () => this.zoom(1.2)], ['maximize', this.fit]].map(([ic, fn]) => react_1.default.createElement("button", { key: ic, className: "icon-btn", title: ic === 'maximize' ? 'Вписать граф' : ic === 'plus' ? 'Увеличить' : 'Уменьшить', onClick: fn },
-                react_1.default.createElement(icons_1.Icon, { name: ic }))),
-            react_1.default.createElement("small", { style: { padding: '0 6px' } },
-                Math.round(zoom * 100),
-                "%"),
-            link && react_1.default.createElement("small", { style: { color: '#f97316' } }, "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0446\u0435\u043B\u044C")),
-        react_1.default.createElement("svg", { className: "offline-mini", viewBox: `0 0 ${maxX} ${maxY}`, onClick: this.fit }, entities.map((e) => react_1.default.createElement("rect", { key: e.id, x: e.x, y: e.y, width: "205", height: "90", rx: "10", fill: e.priority === 'Основной' ? '#ffedd5' : '#ede9fe', stroke: "#c4b5fd" })))); }
+ constructor(){super(...arguments);this.state={zoom:1,pan:{x:15,y:15},link:'',multi:null,delta:null,box:null};this.root=null;this.drag=null;this.suppress=false;}
+ componentDidMount(){this.fit();window.addEventListener('pointerup',this.finish);window.addEventListener('pointercancel',this.cancel);}
+ componentWillUnmount(){window.removeEventListener('pointerup',this.finish);window.removeEventListener('pointercancel',this.cancel);}
+ bounds(){const es=this.props.entities,x=Math.min(0,...es.map(e=>e.x))-40,y=Math.min(0,...es.map(e=>e.y))-40;return{x,y,w:Math.max(220,...es.map(e=>e.x+205))-x+40,h:Math.max(120,...es.map(e=>e.y+95))-y+40};}
+ fit=()=>{if(!this.root)return;const b=this.bounds(),z=Math.max(.15,Math.min(1,(this.root.clientWidth-60)/b.w,(this.root.clientHeight-90)/b.h));this.setState({zoom:z,pan:{x:(this.root.clientWidth-b.w*z)/2-b.x*z,y:(this.root.clientHeight-b.h*z)/2-b.y*z}})};
+ local(ev){const r=this.root.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};}
+ point(ev){const p=this.local(ev),s=this.state;return{x:(p.x-s.pan.x)/s.zoom,y:(p.y-s.pan.y)/s.zoom};}
+ zoomBy=(f,p)=>{if(!this.root)return;p=p||{x:this.root.clientWidth/2,y:this.root.clientHeight/2};this.setState(s=>{const z=Math.max(.15,Math.min(2.8,s.zoom*f)),r=z/s.zoom;return{zoom:z,pan:{x:p.x-(p.x-s.pan.x)*r,y:p.y-(p.y-s.pan.y)*r}}})};
+ choose(ids){this.setState({multi:ids});if(ids.length===1)this.props.onSelect(ids[0]);}
+ finish=()=>{const d=this.drag;if(!d)return;this.drag=null;if(d.type==='node'&&d.moved&&d.delta)this.props.onMoves(d.ids,d.delta.x,d.delta.y);if(d.type==='box'&&d.box){const b=d.box;this.choose(this.props.entities.filter(e=>e.x+205>=Math.min(b.x,b.X)&&e.x<=Math.max(b.x,b.X)&&e.y+95>=Math.min(b.y,b.Y)&&e.y<=Math.max(b.y,b.Y)).map(e=>e.id));}this.suppress=!!d.moved;this.setState({delta:null,box:null});};
+ cancel=()=>{this.drag=null;this.setState({delta:null,box:null});};
+ render(){const H=react_1.default.createElement,{entities,edges,selected,onSelect,onOpen,onConnect,onEdge,safe}=this.props,{zoom,pan,link,multi,delta,box}=this.state,by=Object.fromEntries(entities.map(e=>[e.id,e])),active=(multi===null?[selected]:multi).filter(id=>by[id]),xy=e=>e&&delta&&this.drag&&this.drag.ids&&this.drag.ids.includes(e.id)?{...e,x:e.x+delta.x,y:e.y+delta.y}:e,groups=new Map(),bounds=this.bounds();entities.forEach(e=>{if(e.canvasGroup){if(!groups.has(e.canvasGroup))groups.set(e.canvasGroup,[]);groups.get(e.canvasGroup).push(xy(e));}});
+ const tool=(label,fn,disabled=false)=>H('button',{key:label,className:'btn outline',type:'button',onClick:fn,disabled,title:label},label);
+ return H('div',{className:'offline-flow',ref:r=>this.root=r,onWheel:ev=>this.zoomBy(ev.deltaY>0?.88:1.12,this.local(ev)),onPointerDown:ev=>{this.suppress=false;if(ev.button!==0||ev.target.closest('.offline-node,.offline-controls,.offline-mini,.edge-label,.fable-canvas-tools')||ev.target.tagName.toLowerCase()==='path')return;if(!safe&&ev.shiftKey){const p=this.point(ev),b={x:p.x,y:p.y,X:p.x,Y:p.y};this.drag={type:'box',x:ev.clientX,y:ev.clientY,p,box:b};this.setState({box:b});}else{this.drag={type:'pan',x:ev.clientX,y:ev.clientY,pan};this.setState({multi:[]});}ev.preventDefault();},
+ onPointerMove:ev=>{const d=this.drag;if(!d)return;const dx=ev.clientX-d.x,dy=ev.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>4)d.moved=true;if(d.type==='pan')this.setState({pan:{x:d.pan.x+dx,y:d.pan.y+dy}});else if(d.type==='node'){d.delta={x:dx/zoom,y:dy/zoom};this.setState({delta:d.delta});}else{const p=this.point(ev);d.box={x:d.p.x,y:d.p.y,X:p.x,Y:p.y};this.setState({box:d.box});}},onPointerUp:this.finish,onPointerCancel:this.cancel},
+ H('div',{className:'offline-plane',style:{transform:'translate('+pan.x+'px,'+pan.y+'px) scale('+zoom+')'}},
+ Array.from(groups).map(([name,es])=>{const x=Math.min(...es.map(e=>e.x))-18,y=Math.min(...es.map(e=>e.y))-34;return H('div',{key:name,style:{position:'absolute',left:x,top:y,width:Math.max(...es.map(e=>e.x+205))-x+18,height:Math.max(...es.map(e=>e.y+95))-y+18,border:'1px dashed #a78bfa',borderRadius:12,background:'#8b5cf60d',padding:'8px 12px',fontSize:11,fontWeight:700,color:'#8b5cf6',pointerEvents:'none'}},name)}),
+ H('svg',{style:{position:'absolute',overflow:'visible',pointerEvents:'none'},width:1,height:1},
+ H('defs',null,edges.map(e=>H('marker',{key:e.id,id:'arrow-'+e.id,markerWidth:8,markerHeight:8,refX:7,refY:4,orient:'auto'},H('path',{d:'M0 0L8 4 0 8Z',fill:e.color||model_1.edgeColors[e.type]||model_1.edgeColors.normal})))),
+ edges.map(e=>{const a=xy(by[e.source]),b=xy(by[e.target]);if(!a||!b)return null;const x=a.x+205,y=a.y+45,X=b.x,Y=b.y+45,d=Math.max(45,Math.abs(X-x)*.48),path=e.lineStyle==='straight'?'M'+x+','+y+' L'+X+','+Y:'M'+x+','+y+' C'+(x+d)+','+y+' '+(X-d)+','+Y+' '+X+','+Y;return H('g',{key:e.id},H('path',{d:path,fill:'none',stroke:e.color||model_1.edgeColors[e.type]||model_1.edgeColors.normal,strokeWidth:e.width||1.8,strokeDasharray:e.lineStyle==='dashed'||e.type==='secret'?'5 5':undefined,markerEnd:'url(#arrow-'+e.id+')'}),H('path',{d:path,fill:'none',stroke:'transparent',strokeWidth:14,style:{pointerEvents:'stroke',cursor:'pointer'},onClick:()=>onEdge(e.id)}),H('text',{className:'edge-label',x:(x+X)/2,y:(y+Y)/2-8,textAnchor:'middle',style:{pointerEvents:'auto'},onClick:()=>onEdge(e.id)},e.label||model_1.edgeNames[e.type]))})),
+ entities.map(e=>{const p=xy(e);return H('div',{key:e.id,className:'offline-node',style:{left:p.x,top:p.y},onPointerDown:ev=>{this.suppress=false;if(safe||ev.button!==0||ev.target.closest('button'))return;ev.stopPropagation();if(link&&link!==e.id)return;if(ev.ctrlKey||ev.metaKey||ev.shiftKey){this.choose(active.includes(e.id)?active.filter(x=>x!==e.id):[...active,e.id]);this.suppress=true;return;}const ids=active.includes(e.id)?active:[e.id];if(!active.includes(e.id))this.choose(ids);this.drag={type:'node',ids,x:ev.clientX,y:ev.clientY};ev.preventDefault();},onClick:ev=>{if(this.suppress){this.suppress=false;return;}if(link&&link!==e.id){onConnect(link,e.id);this.setState({link:''});}else if(!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey){if(active.length<=1)this.choose([e.id]);}},onDoubleClick:()=>e.childBoard?this.props.onBoard(e.childBoard):onOpen(e.id)},
+ H('div',{className:'flow-card '+(active.includes(e.id)?'chosen ':'')+(e.priority==='Основной'?'main-quest':''),style:{width:205,height:95,boxSizing:'border-box',borderColor:e.canvasColor||undefined,background:e.canvasColor?e.canvasColor+'18':undefined,overflow:'hidden'}},
+ H('div',{className:'flow-type'},H(icons_1.Icon,{name:model_1.icons[e.kind],size:14}),e.visualKind==='text'?'Свободный текст':e.visualKind==='image'?'Изображение':e.childBoard?'Вложенная доска':e.kind),
+ H('strong',{style:{whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},e.name),
+ e.visualKind==='image'&&e.image?H('img',{src:e.image,alt:e.name,style:{width:'100%',height:30,objectFit:'cover',borderRadius:4}}):H('small',{style:{display:'block',overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis'}},e.visualKind==='text'?e.summary||'Двойной клик для редактирования':e.status+(e.arc?' · '+e.arc:'')),
+ e.childBoard&&H('button',{type:'button',title:'Открыть вложенную доску',style:{position:'absolute',right:19,bottom:6,fontSize:10,color:'#6d28d9'},onClick:ev=>{ev.stopPropagation();this.props.onBoard(e.childBoard)}},'Открыть ↗'),
+ !safe&&H('button',{title:'Начать связь',className:'offline-handle',style:{background:link===e.id?'#f97316':undefined},onClick:ev=>{ev.stopPropagation();this.setState({link:link===e.id?'':e.id})}})))}),
+ box&&H('div',{style:{position:'absolute',left:Math.min(box.x,box.X),top:Math.min(box.y,box.Y),width:Math.abs(box.X-box.x),height:Math.abs(box.Y-box.y),background:'#8b5cf620',border:'1px solid #8b5cf6',pointerEvents:'none'}})),
+ H('div',{className:'fable-canvas-tools',style:{position:'absolute',top:8,left:8,right:8,display:'flex',gap:4,flexWrap:'wrap',alignItems:'center'}},!safe&&[tool('Текст',()=>this.props.onFree('text')),tool('Изображение',()=>this.props.onFree('image')),tool('Группа',()=>this.props.onGroup(active),active.length<2),tool('Разгруппировать',()=>this.props.onGroup(active,true),!active.some(id=>by[id].canvasGroup)),tool('Вложить в доску',()=>this.props.onNest(active),!active.length),tool('Цвет',()=>this.props.onColor(active),!active.length),tool('↶',this.props.onUndo,!this.props.canUndo),tool('↷',this.props.onRedo,!this.props.canRedo)],H('small',{style:{background:'white',padding:5,borderRadius:5}},active.length+' выделено · Shift+перетаскивание / Ctrl+клик')),
+ H('div',{className:'offline-controls'},tool('−',()=>this.zoomBy(.8)),tool('+',()=>this.zoomBy(1.2)),tool('Вписать',this.fit),H('small',null,Math.round(zoom*100)+'%'),link&&H('small',null,'Выберите цель')),
+ H('svg',{className:'offline-mini',viewBox:[bounds.x,bounds.y,bounds.w,bounds.h].join(' '),onClick:ev=>{if(!this.root)return;const svg=ev.currentTarget,p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const m=svg.getScreenCTM();if(!m)return;const v=p.matrixTransform(m.inverse());this.setState({pan:{x:this.root.clientWidth/2-v.x*zoom,y:this.root.clientHeight/2-v.y*zoom}})}},entities.map(e=>H('rect',{key:e.id,x:e.x,y:e.y,width:205,height:95,rx:8,fill:e.canvasColor||'#ede9fe',stroke:'#c4b5fd'})),H('rect',{x:-pan.x/zoom,y:-pan.y/zoom,width:(this.root?this.root.clientWidth:0)/zoom,height:(this.root?this.root.clientHeight:0)/zoom,fill:'#8b5cf61a',stroke:'#8b5cf6',strokeWidth:Math.max(2,bounds.w/100),pointerEvents:'none'})));
+ }
 }
 exports.GraphSurface = GraphSurface;
 
@@ -248,12 +219,12 @@ class TextBlock extends react_1.default.Component {
 class App extends react_1.default.Component {
     constructor() {
         super(...arguments);
-        this.state = { data: store_1.store.getState(), tab: 'graph', safe: false, zen: false, sidebar: window.innerWidth > 700, inspector: window.innerWidth > 700, search: '', filter: 'all', statusFilter: 'all', tagFilter: '', palette: false, paletteQuery: '', modal: '', form: {}, toast: '', folded: {}, tool: true, addMenu: false, graphFilter: 'all', graphMentions: false, graphArc: '', graphFocus: '', graphDepth: 1, mapFilter: 'all', mapAdd: false, mapZoom: 1, mapPan: { x: 0, y: 0 }, mapPoint: null, sort: 'name', sortDir: 1, timer: 0, running: false, session: false, dragId: '', dragFolder: '' };
-        this.fileInput = null;
+        this.state = { data: store_1.store.getState(), tab: 'graph', safe: false, zen: false, sidebar: window.innerWidth > 700, inspector: window.innerWidth > 700, search: '', filter: 'all', statusFilter: 'all', tagFilter: '', palette: false, paletteQuery: '', modal: '', form: {}, toast: '', folded: {}, tool: true, addMenu: false, graphFilter: 'all', graphMentions: false, graphArc: '', graphFocus: '', graphDepth: 1, graphBoard: '', mapFilter: 'all', mapAdd: false, mapZoom: 1, mapPan: { x: 0, y: 0 }, mapPoint: null, sort: 'name', sortDir: 1, timer: 0, running: false, session: false, dragId: '', dragFolder: '' };
+        this.canvasHistory = {}; this.fileInput = null;
         this.mapInput = null;
         this.mapImage = null;
         this.mapDrag = null;
-        this.keys = (ev) => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+        this.keys = (ev) => { if(this.state.tab==='graph'&&!this.state.safe&&!this.state.modal&&!this.state.palette&&!(ev.target.closest&&ev.target.closest('input,textarea,select,[contenteditable=true]'))&&(ev.ctrlKey||ev.metaKey)&&['z','y'].includes(ev.key.toLowerCase())){ev.preventDefault();this.canvasUndo(ev.shiftKey||ev.key.toLowerCase()==='y');return;} if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
             ev.preventDefault();
             this.setState({ palette: !this.state.palette, paletteQuery: '' });
         } if (ev.key === 'Escape')
@@ -285,7 +256,16 @@ class App extends react_1.default.Component {
     world() { return this.state.data.worlds.find((w) => w.id === this.state.data.active) || this.state.data.worlds[0]; }
     entities() { return this.world().entities.filter(e => !this.state.safe || !(0, model_1.isHidden)(e)); }
     selected() { return this.entities().find(e => e.id === this.state.data.selected); }
-    updateWorld(fn) { (0, store_1.change)(d => ({ ...d, worlds: d.worlds.map(w => w.id === d.active ? fn(w) : w) })); }
+    history(){const id=this.world().id;return this.canvasHistory[id]||(this.canvasHistory[id]={past:[],future:[]});}
+    updateWorld(fn) {const h=this.history();if(this.state.tab==='graph'&&!this.state.safe){h.past.push(this.world());if(h.past.length>30)h.past.shift();h.future=[];}else{h.past=[];h.future=[];} (0, store_1.change)(d => ({ ...d, worlds: d.worlds.map(w => w.id === d.active ? fn(w) : w) })); }
+    canvasUndo(redo=false){if(this.state.safe)return;const h=this.history(),src=redo?h.future:h.past,dst=redo?h.past:h.future;if(!src.length)return;dst.push(this.world());const w=src.pop();(0,store_1.change)(d=>({...d,selected:w.entities.some(e=>e.id===d.selected)?d.selected:'',worlds:d.worlds.map(x=>x.id===w.id?w:x)}));if(this.state.graphBoard&&!(w.boards||[]).some(b=>b.id===this.state.graphBoard))this.setState({graphBoard:''});}
+    currentBoard(){return (this.world().boards||[]).some(b=>b.id===this.state.graphBoard)?this.state.graphBoard:'';}
+    openBoard(id){this.setState({graphBoard:id||'',graphFocus:'',graphArc:'',graphFilter:'all'});}
+    canvasMove(ids,dx,dy){if(this.state.safe)return;this.updateWorld(w=>({...w,entities:w.entities.map(e=>ids.includes(e.id)?{...e,x:e.x+dx,y:e.y+dy}:e)}));}
+    canvasGroup(ids,remove=false){if(this.state.safe||!ids.length)return;const name=remove?'':window.prompt('Название группы','Сюжетная арка');if(name===null||(!remove&&!name.trim()))return;this.updateWorld(w=>({...w,entities:w.entities.map(e=>ids.includes(e.id)?{...e,canvasGroup:name.trim()}:e)}));}
+    canvasColor(ids){if(this.state.safe||!ids.length)return;const c=window.prompt('Цвет карточек (#RRGGBB), пусто — сброс','#8b5cf6');if(c===null||c&&!/^#[0-9a-f]{6}$/i.test(c))return;this.updateWorld(w=>({...w,entities:w.entities.map(e=>ids.includes(e.id)?{...e,canvasColor:c}:e)}));}
+    canvasNest(ids=[]){if(this.state.safe)return;const parent=this.currentBoard(),name=window.prompt('Название вложенной доски','Новая сюжетная арка');if(!name||!name.trim())return;const id=(0,model_1.uid)(),board={id,parent,name:name.trim()},e=(0,model_1.entity)('Заметка',board.name);const selected=this.world().entities.filter(x=>ids.includes(x.id));e.boardId=parent;e.childBoard=id;e.x=selected.length?Math.min(...selected.map(x=>x.x)):80;e.y=selected.length?Math.min(...selected.map(x=>x.y)):80;this.updateWorld(w=>({...w,boards:[...(w.boards||[]),board],entities:[...w.entities.map(x=>ids.includes(x.id)?{...x,boardId:id,canvasGroup:''}:x),e]}));this.openBoard(id);}
+    canvasFree(kind){if(this.state.safe)return;const worldId=this.world().id,board=this.currentBoard();const add=(name,summary,image)=>{if(this.world().id!==worldId||this.state.safe)return;const e=(0,model_1.entity)('Заметка',name);e.visualKind=kind;e.boardId=board;e.summary=summary;e.image=image;e.x=80+(this.world().entities.length%4)*230;e.y=80+Math.floor(this.world().entities.length/4)*125;if(summary)e.blocks=[(0,model_1.block)('text',summary)];this.updateWorld(w=>({...w,entities:[...w.entities,e]}));this.select(e.id);this.setState({graphFocus:'',graphFilter:'all',graphArc:''});};if(kind==='text'){const t=window.prompt('Текст карточки');if(t&&t.trim())add('Текстовая заметка',t.trim(),'');}else{const input=document.createElement('input');input.type='file';input.accept='image/*';input.onchange=async()=>{const f=input.files[0];if(!f)return;if(f.size>2*1024*1024)return this.notify('Выберите изображение до 2 МБ');try{add(f.name,'',await imageFile(f));}catch(e){this.notify('Не удалось загрузить изображение');}};input.click();}}
     patchWorld(p) { this.updateWorld(w => ({ ...w, ...p })); }
     edit(id, p) { this.updateWorld(w => { const old = w.entities.find(e => e.id === id); const rename = old && p.name !== undefined && p.name !== old.name; return { ...w, entities: w.entities.map(e => { let v = e.id === id ? { ...e, ...p } : e; if (rename) {
             const fix = (text) => text.replace(/\[\[([^\]]+)\]\]/g, (all, raw) => { const [label, target] = raw.split('|'); return target === old.name ? '[[' + label + '|' + p.name + ']]' : !target && label === old.name ? '[[' + p.name + ']]' : all; });
@@ -308,7 +288,7 @@ class App extends react_1.default.Component {
     create(kind = 'Заметка', folder = '') { this.modal('create', { kind, folder, name: '' }); }
     newEntity() { const { kind, name, folder } = this.state.form; if (!(name === null || name === void 0 ? void 0 : name.trim()))
         return; const e = (0, model_1.entity)(kind, name.trim(), folder); if (this.state.tab === 'graph' && this.state.graphArc)
-        e.arc = this.state.graphArc; e.x = 80 + (this.world().entities.length % 4) * 260; e.y = 80 + Math.floor(this.world().entities.length / 4) * 160; this.updateWorld(w => ({ ...w, entities: [...w.entities, e] })); (0, store_1.change)(d => ({ ...d, selected: e.id })); this.setState({ modal: '', tab: this.state.tab === 'graph' ? 'graph' : 'doc', palette: false, addMenu: false, graphFocus: '', graphFilter: this.state.tab === 'graph' && this.state.graphFilter !== 'all' ? kind : this.state.graphFilter, sidebar: window.innerWidth > 700 ? this.state.sidebar : false }); this.notify('Создано: ' + e.name); }
+        e.arc = this.state.graphArc; e.boardId=this.state.tab==='graph'?this.currentBoard():''; e.x = 80 + (this.world().entities.length % 4) * 260; e.y = 80 + Math.floor(this.world().entities.length / 4) * 160; this.updateWorld(w => ({ ...w, entities: [...w.entities, e] })); (0, store_1.change)(d => ({ ...d, selected: e.id })); this.setState({ modal: '', tab: this.state.tab === 'graph' ? 'graph' : 'doc', palette: false, addMenu: false, graphFocus: '', graphFilter: this.state.tab === 'graph' && this.state.graphFilter !== 'all' ? kind : this.state.graphFilter, sidebar: window.innerWidth > 700 ? this.state.sidebar : false }); this.notify('Создано: ' + e.name); }
     deleteEntity(e) { this.modal('confirm', { title: 'Удалить «' + e.name + '»?', description: 'Связи и пин этой карточки тоже будут удалены.', action: () => { this.updateWorld(w => ({ ...w, entities: w.entities.filter(x => x.id !== e.id), edges: w.edges.filter(x => x.source !== e.id && x.target !== e.id) })); (0, store_1.change)(d => ({ ...d, selected: '' })); this.notify('Карточка удалена'); } }); }
     switchWorld(id) { const w = this.state.data.worlds.find((x) => x.id === id); if (!w)
         return; (0, store_1.change)(d => { var _a; return ({ ...d, active: id, selected: ((_a = w.entities.find((e) => !this.state.safe || !(0, model_1.isHidden)(e))) === null || _a === void 0 ? void 0 : _a.id) || '' }); }); this.setState({ tab: 'graph', graphArc: '', graphFocus: '', search: '', filter: 'all', statusFilter: 'all', tagFilter: '', mapZoom: 1, mapPan: { x: 0, y: 0 } }); }
@@ -662,7 +642,7 @@ class App extends react_1.default.Component {
         this.modal('edge', { ...e }); }
     connect(source, target) { if (this.state.safe || source === target)
         return; this.modal('edge', { source, target, label: '', type: 'normal' }); }
-    graph() { const s = this.state; const all = this.entities(); const arcs = Array.from(new Set(all.map(e => e.arc).filter(Boolean))).sort(); const visibleEdges = this.world().edges.filter(e => !s.safe || e.type !== 'secret'); let focusIds = new Set(); if (s.graphFocus && all.some(e => e.id === s.graphFocus)) {
+    graph() { const s = this.state; const board=this.currentBoard();const boards=this.world().boards||[];const all = this.entities().filter(e=>(e.boardId||'')===board);const hist=this.history(); const arcs = Array.from(new Set(all.map(e => e.arc).filter(Boolean))).sort(); const visibleEdges = this.world().edges.filter(e => !s.safe || e.type !== 'secret'); let focusIds = new Set(); if (s.graphFocus && all.some(e => e.id === s.graphFocus)) {
         focusIds.add(s.graphFocus);
         const allowed = new Set(all.map(e => e.id));
         for (let i = 0; i < s.graphDepth; i++) {
@@ -687,6 +667,7 @@ class App extends react_1.default.Component {
                 react_1.default.createElement("p", null, "\u0412\u0438\u0437\u0443\u0430\u043B\u0438\u0437\u0438\u0440\u0443\u0439\u0442\u0435 \u0432\u0435\u0442\u0432\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u0438\u0447\u0438\u043D\u043D\u043E-\u0441\u043B\u0435\u0434\u0441\u0442\u0432\u0435\u043D\u043D\u044B\u0435 \u0441\u0432\u044F\u0437\u0438 \u0438 \u0432\u044B\u0431\u043E\u0440\u044B.")),
             !s.safe && button('Связать', 'link', () => { var _a; return this.modal('edge', { source: ((_a = entities[0]) === null || _a === void 0 ? void 0 : _a.id) || '', target: '', label: '', type: 'normal' }); }, 'primary')),
         react_1.default.createElement("div", { className: "view-toolbar" },
+            react_1.default.createElement('select',{'aria-label':'Доска',value:board,onChange:ev=>this.openBoard(ev.target.value)},react_1.default.createElement('option',{value:''},'Главная доска'),!s.safe&&boards.map(b=>react_1.default.createElement('option',{key:b.id,value:b.id},b.name))),board&&button('↑ Назад','chevron-up',()=>this.openBoard((boards.find(b=>b.id===board)||{}).parent),'outline'),!s.safe&&button('Доска','plus',()=>this.canvasNest([]),'outline'),
             react_1.default.createElement("select", { "aria-label": "\u0424\u0438\u043B\u044C\u0442\u0440 \u0433\u0440\u0430\u0444\u0430", value: s.graphFilter, onChange: ev => this.setState({ graphFilter: ev.target.value, graphFocus: '' }) },
                 react_1.default.createElement("option", { value: "all" }, "\u0412\u0441\u0435 \u0441\u0443\u0449\u043D\u043E\u0441\u0442\u0438"),
                 model_1.kinds.map(k => react_1.default.createElement("option", { key: k }, k))),
@@ -720,7 +701,7 @@ class App extends react_1.default.Component {
                 react_1.default.createElement("i", null),
                 " \u0421\u043A\u0440\u044B\u0442\u0430\u044F")),
         react_1.default.createElement("div", { className: "graph-canvas" },
-            react_1.default.createElement(graph_1.GraphSurface, { key: this.world().id + ':' + s.graphFilter + ':' + s.graphArc + ':' + s.graphFocus + ':' + s.graphDepth, entities: entities, edges: edges, selected: s.data.selected, onSelect: (id) => this.select(id), onOpen: (id) => this.open(id), onMove: (id, x, y) => !s.safe && this.edit(id, { x, y }), onConnect: (a, b) => this.connect(a, b), onEdge: (id) => this.edgeModal(id), safe: s.safe })),
+            react_1.default.createElement(graph_1.GraphSurface, { key: this.world().id + ':' + board + ':' + s.graphFilter + ':' + s.graphArc + ':' + s.graphFocus + ':' + s.graphDepth, entities: entities, edges: edges, selected: s.data.selected, onSelect: (id) => this.select(id), onOpen: (id) => this.open(id), onMove: (id, x, y) => !s.safe && this.edit(id, { x, y }), onConnect: (a, b) => this.connect(a, b), onEdge: (id) => this.edgeModal(id),onMoves:(ids,dx,dy)=>this.canvasMove(ids,dx,dy),onBoard:id=>this.openBoard(id),onGroup:(ids,remove)=>this.canvasGroup(ids,remove),onColor:ids=>this.canvasColor(ids),onNest:ids=>this.canvasNest(ids),onFree:k=>this.canvasFree(k),onUndo:()=>this.canvasUndo(),onRedo:()=>this.canvasUndo(true),canUndo:hist.past.length>0,canRedo:hist.future.length>0,safe: s.safe })),
         react_1.default.createElement("div", { className: "view-footer" },
             entities.length,
             " \u0443\u0437\u043B\u043E\u0432 \u00B7 ",
@@ -914,7 +895,7 @@ class App extends react_1.default.Component {
         } if (m === 'edge') {
             if (!f.source || !f.target || f.source === f.target)
                 return this.notify('Выберите две разные сущности');
-            const edge = { id: f.id || (0, model_1.uid)(), source: f.source, target: f.target, label: f.label || '', type: f.type || 'normal' };
+            const edge = { id: f.id || (0, model_1.uid)(), source: f.source, target: f.target, label: f.label || '', type: f.type || 'normal',color:/^#[0-9a-f]{6}$/i.test(f.color||'')?f.color:undefined,lineStyle:['straight','dashed','curve'].includes(f.lineStyle)?f.lineStyle:'curve',width:Math.max(1,Math.min(5,Number(f.width)||1.8)) };
             this.patchWorld({ edges: f.id ? w.edges.map(x => x.id === f.id ? edge : x) : [...w.edges, edge] });
         } if (m === 'pin') {
             if (!f.id)
@@ -951,7 +932,7 @@ class App extends react_1.default.Component {
                         select('Источник', 'source', opts),
                         select('Цель', 'target', opts),
                         input('Подпись', 'label', 'Открывает портал…'),
-                        select('Тип связи', 'type', [['normal', 'Логическая'], ['cause', 'Причина'], ['effect', 'Последствие'], ['belongs', 'Принадлежность'], ['conflict', 'Конфликт'], ['dependency', 'Зависимость'], ['choice', 'Выбор'], ['secret', 'Скрытая']])),
+                        select('Тип связи', 'type', [['normal', 'Логическая'], ['cause', 'Причина'], ['effect', 'Последствие'], ['belongs', 'Принадлежность'], ['conflict', 'Конфликт'], ['dependency', 'Зависимость'], ['choice', 'Выбор'], ['secret', 'Скрытая']]), input('Цвет (#RRGGBB, пусто — по типу)', 'color'), select('Стиль линии','lineStyle',[['','Кривая (по умолчанию)'],['curve','Кривая'],['straight','Прямая'],['dashed','Пунктир']]), input('Толщина (1–5)','width')),
                     m === 'pin' && select('Карточка', 'id', opts.filter(([id]) => !id || ['Квест', 'Локация'].includes(w.entities.find(e => e.id === id).kind))),
                     m === 'confirm' && react_1.default.createElement("p", null, f.description),
                     m === 'settings' && react_1.default.createElement(react_1.default.Fragment, null,
