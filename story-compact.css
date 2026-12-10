@@ -1,0 +1,25 @@
+
+.compact-story{padding:10px 14px 8px!important;gap:6px;min-height:0}
+.compact-story .view-heading{padding:0!important;margin:0!important;align-items:center;min-height:0;gap:8px}
+.compact-story .view-heading .eyebrow,.compact-story .view-heading p{display:none}
+.compact-story .view-heading h1{font-size:21px!important;margin:0!important;line-height:1.25}
+.compact-story .view-heading .btn{min-height:30px;padding:5px 9px}
+.compact-story .story-toolbar{padding:6px;min-height:40px;gap:5px;flex-wrap:wrap;max-height:125px;overflow:auto}
+.compact-story .story-toolbar select{max-width:175px;font-size:11px;min-height:30px}
+.story-counter{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap}
+.compact-story .graph-canvas{min-height:230px;background-size:24px 24px;border-radius:10px}
+.compact-story .flow-card{padding:8px 10px;min-height:76px;border-radius:8px}
+.compact-story .flow-type{font-size:9px;gap:4px;line-height:14px;margin-bottom:3px}
+.compact-story .offline-node .flow-card strong{font-size:12px;line-height:17px}
+.compact-story .offline-node .flow-card small{font-size:10px;line-height:15px}
+.compact-story .offline-handle{top:30px;width:11px;height:11px;right:-5px}
+.compact-story .offline-controls{padding:3px;gap:2px;bottom:8px;left:8px;max-width:calc(100% - 105px)}
+.compact-story .offline-controls .btn,.compact-story .compact-tools .btn{min-height:28px;padding:4px 7px;font-size:10px}
+.compact-story .offline-mini{width:94px;height:70px;right:8px;bottom:8px}
+.compact-story .compact-tools{max-height:85px;background:transparent!important;padding:0;pointer-events:none;overflow:auto;max-width:calc(100% - 16px)}
+.canvas-selection-count{background:var(--bg);border:1px solid var(--line);padding:6px 8px;border-radius:7px;font-size:10px}
+.compact-story .view-footer{padding:3px 4px;font-size:10px}
+.compact-story .view-footer span{display:none}
+.compact-story .edge-label{font-size:10px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;fill:var(--muted)}
+.theme-toggle{font-size:19px;line-height:1;flex-shrink:0;border:1px solid var(--line)}
+@media(max-width:700px){.compact-story{padding:6px!important}.compact-story .view-heading h1{font-size:18px!important}.compact-story .story-toolbar{max-height:100px}.compact-story .story-toolbar select{max-width:135px}.compact-story .offline-mini{width:70px!important;height:50px!important}.compact-story .offline-controls{max-width:calc(100% - 82px)}.compact-story .graph-canvas{min-height:195px}.compact-story .view-footer{display:none}}
