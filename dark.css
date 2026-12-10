@@ -36,3 +36,5 @@
 [data-theme="dark"] ::-webkit-scrollbar-thumb{background:#454254;border-radius:7px}
 [data-theme="dark"] ::-webkit-scrollbar-track{background:var(--surface)}
 }
+
+@media screen{[data-theme="dark"] .fable-session-host .sb-warning{background:#2b2321;border-color:#574339}[data-theme="dark"] .sb .sb-danger{color:#ffaaa9}[data-theme="dark"] .sb .sb-session-tools .sb-danger{color:#ffaaa9}[data-theme="dark"] .ra-type{filter:brightness(1.38)}[data-theme="dark"] .db-table td{border-color:var(--line)}[data-theme="dark"] .ta-marker span{color:#31261b}[data-theme="dark"] .ta-mini{border-color:var(--line)}}
