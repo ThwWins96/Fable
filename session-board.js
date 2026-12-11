@@ -39,13 +39,14 @@ function load(){
  try{const raw=localStorage.getItem(KEY);if(!raw)return{format:FORMAT,sessions:[blank()],activeId:null};return normalize(JSON.parse(raw));}
  catch(e){return{format:FORMAT,sessions:[],activeId:null,loadError:'Не удалось прочитать сохранение. Импортируйте резервную копию; старое сохранение не перезаписано.'}}
 }
-let destroy=()=>{};
+let destroy=()=>{},resume=null;
 app.disposeSessions=()=>destroy();
 app.renderSessions=(root,options={})=>{
  destroy();
  let state=load(), selected=null, edgeId=null, connectFrom=null, query='', history=[], future=[], mode='board', dirty=false, storageBlocked=!!state.loadError;
  if(!state.activeId)state.activeId=state.sessions[0]?.id||null;
  const current=()=>state.sessions.find(s=>s.id===state.activeId);
+ if(resume&&current()?.id===resume.session){selected=current().nodes[resume.index]?.id||null;}resume=null;
  const getNode=id=>current()?.nodes.find(n=>n.id===id);
  const getEdge=id=>current()?.edges.find(e=>e.id===id);
  const controller=new AbortController(), signal=controller.signal;
@@ -162,7 +163,7 @@ app.renderSessions=(root,options={})=>{
   if(a==='exportSession')exportJSON(false);
  }
  listen(root,'click',ev=>{
-  const npc=ev.target.closest('[data-npc]');if(npc){options.onNPC?.(npc.dataset.npc);return;}
+  const npc=ev.target.closest('[data-npc]');if(npc){const s=current();resume=s?{session:s.id,index:s.nodes.findIndex(n=>n.id===selected)}:null;save();options.onNPC?.(npc.dataset.npc);return;}
   const target=ev.target.closest('[data-act],[data-session],[data-port],[data-pick],[data-jump],[data-edit-edge],[data-edge]');if(!target||!root.contains(target))return;
   if(target.dataset.act){act(target.dataset.act);return;}
   if(target.dataset.session){state.activeId=target.dataset.session;selected=edgeId=connectFrom=null;render();save();return;}
