@@ -41,7 +41,7 @@ function load(){
 }
 let destroy=()=>{};
 app.disposeSessions=()=>destroy();
-app.renderSessions=root=>{
+app.renderSessions=(root,options={})=>{
  destroy();
  let state=load(), selected=null, edgeId=null, connectFrom=null, query='', history=[], future=[], mode='board', dirty=false, storageBlocked=!!state.loadError;
  if(!state.activeId)state.activeId=state.sessions[0]?.id||null;
@@ -98,8 +98,8 @@ app.renderSessions=root=>{
   const s=current(),n=getNode(selected),e=getEdge(edgeId),el=$('inspector');if(!s){el.innerHTML='<p class="sb-muted">Создайте сессию.</p>';return;}
   if(e){el.innerHTML='<div class="sb-kicker">ПЕРЕХОД</div><p class="sb-route">'+esc(getNode(e.from)?.title)+' → '+esc(getNode(e.to)?.title)+'</p>'+field('Условие / название ветки','label',e.label)+field('Заметки к переходу','notes',e.notes,true)+'<button type="button" class="sb-danger" data-act="deleteEdge">Удалить связь</button>';return;}
   if(!n){el.innerHTML='<div class="sb-kicker">ПЛАН СЕССИИ</div>'+field('Краткое описание','description',s.description,true)+field('Общие заметки мастера','notes',s.notes,true)+'<p class="sb-muted">Выберите блок или линию на доске, чтобы редактировать их свойства.</p>';return;}
-  const links=s.edges.filter(e=>e.from===n.id||e.to===n.id);
-  el.innerHTML='<div class="sb-kicker">БЛОК / '+esc(types[n.type])+'</div>'+field('Название','title',n.title)+'<label class="sb-field">Тип<select data-field="type">'+opts(types,n.type)+'</select></label><label class="sb-field">Статус<select data-field="status">'+opts(statuses,n.status)+'</select></label>'+field('Текст сцены / описание','text',n.text,true)+field('Заметки мастера','notes',n.notes,true)+'<div class="sb-inspector-actions"><button type="button" data-act="connect">＋ Исходящая связь</button><button type="button" data-act="copyNode">Копия</button><button type="button" data-act="deleteNode" class="sb-danger">Удалить блок</button></div><h3>Связи</h3><div class="sb-connections">'+links.map(e=>'<button type="button" data-edit-edge="'+esc(e.id)+'">'+(e.from===n.id?'→ ':'← ')+esc(getNode(e.from===n.id?e.to:e.from)?.title||'')+'<small>'+esc(e.label||'Без условия')+'</small></button>').join('')+'</div><label class="sb-field">Добавить переход к<select id="sb-target"><option value="">Выберите блок</option>'+s.nodes.filter(x=>x.id!==n.id).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><button type="button" data-act="targetConnect">Соединить</button>';
+  const links=s.edges.filter(e=>e.from===n.id||e.to===n.id);const npcs=window.FableNPC?window.FableNPC.mentions(options.npcRecords||[],[n.title,n.text,n.notes].join(' ')):[];
+  el.innerHTML='<div class="sb-kicker">БЛОК / '+esc(types[n.type])+'</div>'+field('Название','title',n.title)+'<label class="sb-field">Тип<select data-field="type">'+opts(types,n.type)+'</select></label><label class="sb-field">Статус<select data-field="status">'+opts(statuses,n.status)+'</select></label>'+field('Текст сцены / описание','text',n.text,true)+field('Заметки мастера','notes',n.notes,true)+'<div class="sb-inspector-actions"><button type="button" data-act="connect">＋ Исходящая связь</button><button type="button" data-act="copyNode">Копия</button><button type="button" data-act="deleteNode" class="sb-danger">Удалить блок</button></div>'+(npcs.length?'<div class="npc-mention-box"><small>NPC в сцене</small>'+npcs.map(n=>'<button type="button" data-npc="'+esc(n.id)+'">'+esc(n.name)+' ↗</button>').join('')+'</div>':'')+'<h3>Связи</h3><div class="sb-connections">'+links.map(e=>'<button type="button" data-edit-edge="'+esc(e.id)+'">'+(e.from===n.id?'→ ':'← ')+esc(getNode(e.from===n.id?e.to:e.from)?.title||'')+'<small>'+esc(e.label||'Без условия')+'</small></button>').join('')+'</div><label class="sb-field">Добавить переход к<select id="sb-target"><option value="">Выберите блок</option>'+s.nodes.filter(x=>x.id!==n.id).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join('')+'</select></label><button type="button" data-act="targetConnect">Соединить</button>';
  }
  function render(){
   const s=current();$('title').value=s?.title||'';$('title').disabled=!s;
@@ -162,6 +162,7 @@ app.renderSessions=root=>{
   if(a==='exportSession')exportJSON(false);
  }
  listen(root,'click',ev=>{
+  const npc=ev.target.closest('[data-npc]');if(npc){options.onNPC?.(npc.dataset.npc);return;}
   const target=ev.target.closest('[data-act],[data-session],[data-port],[data-pick],[data-jump],[data-edit-edge],[data-edge]');if(!target||!root.contains(target))return;
   if(target.dataset.act){act(target.dataset.act);return;}
   if(target.dataset.session){state.activeId=target.dataset.session;selected=edgeId=connectFrom=null;render();save();return;}
@@ -235,7 +236,7 @@ app.renderSessions=root=>{
 };
 app.View=class extends window.React.Component{
  constructor(props){super(props);this.attach=el=>{this.host=el;};}
- componentDidMount(){app.renderSessions(this.host);}
+ componentDidMount(){app.renderSessions(this.host,this.props);}
  componentWillUnmount(){app.disposeSessions();}
  render(){return window.React.createElement('div',{className:'fable-session-host',ref:this.attach});}
 };
