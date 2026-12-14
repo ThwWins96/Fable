@@ -4,13 +4,13 @@ let loading
 class Loader extends React.Component{
  componentDidMount(){
   if(window.FableSky)return
-  loading??=new Promise((ok,no)=>{let s=document.createElement('script');s.src='./universe.js';s.onload=ok;s.onerror=no;document.head.append(s)})
+  loading??=new Promise((ok,no)=>{let s=document.createElement('script');s.src='./universe.js?v=schemes2';s.onload=ok;s.onerror=no;document.head.append(s)})
   loading.then(()=>{if(!this.gone)this.forceUpdate()},()=>{if(!this.gone)this.setState({failed:true})})
  }
  componentWillUnmount(){this.gone=true}
  render(){return window.FableSky?H(FableSky,this.props):H('p',null,this.state?.failed?'Не удалось открыть граф':'Загрузка звёздной карты…')}
 }
-S.universe=a=>H(Loader,{app:a,index:S.index(a),selected:a.state.inspector?a.state.peek:''})
+S.universe=(a,scope='world',index=S.index(a))=>H(Loader,{key:scope,scope,app:a,index,selected:a.state.inspector&&index.by.has(a.state.peek)?a.state.peek:''})
 S.overview=a=>{
  const w=a.world(),idx=S.index(a),safe=a.state.safe,all=idx.nodes.filter(n=>!n.ends)
  const people=all.filter(n=>n.type==='Персонаж'||n.npc&&!idx.by.has('e:'+n.npc.entityId))

@@ -29,7 +29,7 @@ function save(a,b){
  try{localStorage.setItem(B.key(a.world().id),JSON.stringify(b));return true}
  catch{a.notify('Доска не сохранена. Проверьте свободное место.');return false}
 }
-S.openScene=(a,session,n)=>{const focus={sid:session.id,nid:n?.id||''};go(a,'sessions',{focus,boardRevision:(a.state.boardRevision||0)+1,zen:false})}
+S.openScene=(a,session,n)=>{const focus={sid:session.id,nid:n?.id||''};go(a,'sessions',{sessionSky:false,focus,boardRevision:(a.state.boardRevision||0)+1,zen:false})}
 function current(a){
  const b=S.board(a.world().id)
  return b?.sessions.find(s=>s.id===b.activeId)||b?.sessions[0]

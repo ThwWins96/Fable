@@ -69,3 +69,26 @@ test('Legacy session IDs, links and local journal survive normalization',()=>{
  assert.equal(B.key('tarrus-canon-v1'),'tarrus.session-board.v1')
  assert.notEqual(B.key('one'),B.key('two'))
 })
+
+test('Diagram neighbours respect the current selection and directed links',()=>{
+ const {app,S}=setup()
+ const idx=S.index(app),[a,b,c]=idx.nodes.slice(0,3).map(n=>n.id)
+ const view=S.subgraph(idx,[a,b,b],[{u:a,v:b,label:'next'},{u:b,v:c}])
+ assert.equal(view.nodes.length,2)
+ assert.equal(view.edges.length,1)
+ assert.equal(view.adj.get(a)[0].to,b)
+ assert.equal(view.adj.get(b).length,1)
+ assert.equal(view.by.has(c),false)
+})
+
+test('Positions remain private and do not modify map or story coordinates',()=>{
+ const {app,S}=setup()
+ const w=app.world(),e=w.entities.find(e=>e.pin)
+ const original=JSON.stringify([e.pin,e.x,e.y])
+ w.skyLayouts={'["world",0]':{['e:'+e.id]:[0.4,0.5,-0.2]}}
+ const copy=app.normalizeBackup(w)
+ assert.deepEqual(copy.skyLayouts,w.skyLayouts)
+ assert.equal(JSON.stringify([e.pin,e.x,e.y]),original)
+ app.state.safe=true
+ assert.equal(app.world().skyLayouts,undefined)
+})

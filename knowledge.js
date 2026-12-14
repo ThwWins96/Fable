@@ -122,6 +122,9 @@ S.index=a=>{
   if(!safe&&e.label!=='Упоминание'&&by.has(u)&&by.has(v))add('edge:'+e.id,by.get(u).name+' → '+by.get(v).name,'Связь','Отношения',[e.label,e.notes,e.type].join(' '),{native:e,ends:[u,v],skip:true})
  }
  for(const r of FableRelations.base(w)){
+  for(const name of [r.from,r.to])if(!safe&&!names.has(norm(name))){
+   add('participant:'+norm(name),name,'Участник','Отношения','',{participant:true,source:'Атлас отношений'})
+  }
   const u=names.get(norm(r.from)),v=names.get(norm(r.to))
   const id='rel:'+r.id
   add(id,r.from+' → '+r.to,'Отношение','Отношения',[r.label,r.notes,r.source].join('\n'),{rel:r,skip:true,source:r.source,status:r.certainty,ends:[u,v]})
@@ -196,6 +199,7 @@ S.open=(a,n)=>{
  if(n.parent)return S.open(a,S.index(a).by.get(n.parent))
  if(n.native)return a.edgeModal(n.native.id)
  if(n.rel)return go(a,'relations',{relationId:n.rel.id,relationRevision:(a.state.relationRevision||0)+1})
+ if(n.participant)return go(a,'relations')
  if(n.arc)return go(a,'campaign',{campaignPane:'arcs'})
  S.inspect(a,n.id)
 }

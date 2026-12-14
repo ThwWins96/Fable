@@ -29,7 +29,7 @@ S.track=(a,old)=>{
  const s=a.state
  if(old.safe!==s.safe||old.data.active!==s.data.active){
    a.past=[];a.next=[];a.tarrusToken=''
-   a.setState({trail:[],ahead:[],peek:'',inspector:false,drawer:false,folders:false,detail:false,toast:'',palette:false,paletteQuery:'',form:{},modal:'',liveId:'',npcFocus:'',npcReturn:'',zen:false})
+   a.setState({storySky:false,sessionSky:false,extraSky:'',planSky:'',trail:[],ahead:[],peek:'',inspector:false,drawer:false,folders:false,detail:false,toast:'',palette:false,paletteQuery:'',form:{},modal:'',liveId:'',npcFocus:'',npcReturn:'',zen:false})
  }else if(JSON.stringify(position(old))!==JSON.stringify(position(s))){
    if(!a.travelling){a.past.push(position(old));a.past=a.past.slice(-80);a.next=[]}
    a.travelling=false
@@ -49,7 +49,7 @@ function create(a){
  const s=a.state
  if(s.safe)return
  if(s.tab==='live'){a.create('Заметка');return}
- if(s.tab==='sessions'&&document.querySelector('[data-act="add"]'))return document.querySelector('[data-act="add"]').click()
+ if(s.tab==='sessions'&&document.querySelector('[data-act="add"]'))return a.setState({sessionSky:false},()=>document.querySelector('[data-act="add"]')?.click())
  if(s.tab==='npc'&&s.people==='npc')return S.createNPC(a)
  if(s.tab==='relations')return document.querySelector('.ra-actions .primary')?.click()
  a.create(({npc:'Персонаж',graph:'Квест',timeline:'Событие',map:'Локация',campaign:'Сессия'})[s.tab]||'Заметка',s.tab==='wiki'&&s.wikiFolder!=='all'?s.wikiFolder:'')
@@ -106,13 +106,19 @@ S.settings=a=>a.campCard(H('h3',null,'Мастерская'),H('div',{className:
  button('Импорт мира','upload',()=>a.fileInput.click()),button('Экспорт мира','download',()=>a.exportWorld()),button('Печать','printer',()=>a.printBook()),S.pack?.(a)))
 S.page=(a,legacy)=>{
  const s=a.state
+ if(s.tab==='wiki')return a.wiki()
+ if(['map','timeline','notes','npc'].includes(s.tab)||s.safe&&s.tab==='relations')return S.extraPage(a,()=>S.normalPage(a,legacy))
+ return S.normalPage(a,legacy)
+}
+S.normalPage=(a,legacy)=>{
+ const s=a.state
  if(s.safe)return S.publicView?.(a)||H('div',null,'Показ игрокам')
  if(s.tab==='home')return S.overview(a)
  if(s.tab==='universe')return S.universe(a)
  if(s.tab==='live')return S.live(a)
  if(s.tab==='notes')return S.list(a)
  if(s.tab==='npc')return H('div',{className:'fx-stack'},H('div',{className:'fx-row fx-sub'},[['all','Все'],['pc','Игровые'],['npc','Статблоки NPC']].map(([v,t])=>btn(t,()=>a.setState({people:v,npcFocus:''}),s.people===v?'chosen':'')),s.people!=='npc'&&button('Персонаж','plus',()=>create(a))),s.people==='npc'||!S.list?legacy():S.list(a))
- if(['graph','sessions'].includes(s.tab))return H('div',{className:'fx-stack'},H('div',{className:'fx-row fx-sub'},s.tab==='graph'?H(React.Fragment,null,btn('Кампания и арки',()=>go(a,'campaign')),btn([ic('plus'),'Создать'],()=>create(a))):S.sessionTools?.(a)),legacy())
+ if(['graph','sessions'].includes(s.tab))return S.boardPage(a,legacy)
  return legacy()
 }
 S.overlay=a=>a.state.folders?H('div',{className:'fx-shade',onClick:e=>{if(e.target===e.currentTarget)a.setState({folders:false})}},a.folders()):a.state.inspector?(S.panel?.(a)||(!a.state.safe&&a.inspector())):null

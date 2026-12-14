@@ -16,23 +16,64 @@ window.FableSky=class extends React.Component{
  constructor(p){
   super(p)
   const weak=(navigator.hardwareConcurrency||4)<=4
-  this.state={mode:p.preview||capable()?0:3,hidden:[],query:'',depth:1,density:100,important:false,quality:S.read('quality',weak?'low':'high'),animate:S.read('motion',!matchMedia('(prefers-reduced-motion: reduce)').matches),until:'',controls:false}
+  this.undo=[];this.redo=[];this.state={move:false,mode:p.preview||capable()?0:3,hidden:[],query:'',depth:1,density:100,important:false,quality:S.read('quality',weak?'low':'high'),animate:S.read('motion',!matchMedia('(prefers-reduced-motion: reduce)').matches),until:'',controls:false}
   this.cam=empty();this.setCanvas=c=>this.canvas=c
   this.setHost=c=>this.host=c
  }
+
+ key(){return JSON.stringify([this.props.scope||'world',this.state.mode])}
+ positions(){
+  const {app,preview}=this.props
+  if(app.state.safe)return {}
+  return app.world().skyLayouts?.[preview?'["world",0]':this.key()]||{}
+ }
+ savePositions(next){
+  const {app}=this.props
+  if(app.state.safe||this.props.preview)return
+  const layouts={...app.world().skyLayouts}
+  if(Object.keys(next).length)layouts[this.key()]=next
+  else delete layouts[this.key()]
+  // Coordinates belong to this view alone, never to canonical pins or the board editor.
+  S.store.change(data=>({...data,worlds:data.worlds.map(w=>w.id===app.world().id?{...w,skyLayouts:layouts}:w)}),true)
+  if(S.store.storageError())app.notify('Раскладка не сохранена. Проверьте место в браузере.')
+ }
+ commit(next){
+  this.undo.push(this.positions());if(this.undo.length>30)this.undo.shift()
+  this.redo=[];this.savePositions(next)
+ }
+ history(redo){
+  const [from,to]=redo?[this.redo,this.undo]:[this.undo,this.redo]
+  if(!from.length)return
+  to.push(this.positions());this.savePositions(from.pop())
+ }
  componentDidMount(){
+  this.shortcuts=e=>{
+   if(!this.state.move||this.props.preview||this.props.app.state.safe||this.props.app.state.modal||this.props.app.state.palette||e.target.closest?.('input,textarea,select,[contenteditable]'))return
+   if((e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code)){
+    e.preventDefault();e.stopPropagation();this.history(e.shiftKey||e.code==='KeyY')
+   }
+  }
+  document.addEventListener('keydown',this.shortcuts,true)
   this.resize=new ResizeObserver(()=>this.redraw());this.resize.observe(this.host)
-  this.wheel=e=>{if(!this.canvas||this.props.preview||e.target!==this.canvas)return;e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0015))}
+  this.wheel=e=>{if(this.drag||!this.canvas||this.props.preview||e.target!==this.canvas)return;e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0015))}
   this.host.addEventListener('wheel',this.wheel,{passive:false})
   this.down=e=>{
    if(e.target!==this.canvas||this.props.preview)return
-   this.drag={x:e.clientX,y:e.clientY,cam:{...this.cam},pan:this.state.mode===3||e.shiftKey||e.button!==0};this.cancel();this.canvas.setPointerCapture(e.pointerId)
+   if(this.drag)return
+   const point=this.state.move&&e.button===0&&!e.shiftKey&&this.hit(e)
+   this.drag={point,origin:point&&[point.x,point.y,point.z],pointer:e.pointerId,x:e.clientX,y:e.clientY,cam:{...this.cam},pan:this.state.mode===3||e.shiftKey||e.button!==0};this.cancel();this.canvas.setPointerCapture(e.pointerId)
   }
   this.up=e=>{
-   const d=this.drag;this.drag=null
+   const d=this.drag
+   if(!d||d.pointer!==e.pointerId)return
+   this.drag=null
+   if(d.point&&d.moved){
+    const {id,x,y,z}=d.point
+    this.commit({...this.positions(),[id]:[x,y,z]});return
+   }
    if(d&&Math.hypot(d.x-e.clientX,d.y-e.clientY)<5){
     const n=this.hit(e)
-    if(n)this.focus(n.id)
+    if(n){if(this.state.move)S.inspect(this.props.app,n.id);else this.focus(n.id)}
     else this.props.app.setState({peek:'',inspector:false})
    }
   }
@@ -41,20 +82,31 @@ window.FableSky=class extends React.Component{
    const d=this.drag
    if(d){
     const dx=e.clientX-d.x,dy=e.clientY-d.y
-    if(d.pan)Object.assign(this.cam,{p:d.cam.p+dx,q:d.cam.q+dy})
+    if(d.pointer!==e.pointerId)return
+    if(d.point){
+     if(!d.moved&&Math.hypot(dx,dy)<5)return
+     d.moved=true
+     // Invert camera yaw and pitch at fixed camera depth, including perspective.
+     const {rx,ry}=d.cam,scale=this.scale*d.point.k
+     const X=dx/scale,Y=dy/scale
+     const [x,y,z]=d.origin
+     d.point.x=x+X*Math.cos(rx)+Y*Math.sin(rx)*Math.sin(ry)
+     d.point.y=y+Y*Math.cos(ry)
+     d.point.z=z+X*Math.sin(rx)-Y*Math.cos(rx)*Math.sin(ry)
+    }else if(d.pan)Object.assign(this.cam,{p:d.cam.p+dx,q:d.cam.q+dy})
     else Object.assign(this.cam,{rx:d.cam.rx+dx*.007,ry:d.cam.ry+dy*.007})
     this.tip.hidden=true;this.redraw()
    }else{
     const n=this.hit(e);this.tip.hidden=!n
-    this.canvas.style.cursor=n?'pointer':'grab'
+    this.canvas.style.cursor=n?(this.state.move?'move':'pointer'):'grab'
     if(n){this.tip.textContent=n.name+' · '+n.type;this.tip.style.left=limit(n.X+10,0,this.canvas.clientWidth-210)+'px';this.tip.style.top=Math.max(0,n.Y-60)+'px'}
    }
   }
-  for(const [k,f] of [['pointerdown',this.down],['pointermove',this.move],['pointerup',this.up],['pointercancel',()=>this.drag=null]])this.host.addEventListener(k,f)
+  for(const [k,f] of [['pointerdown',this.down],['pointermove',this.move],['pointerup',this.up],['pointercancel',()=>{this.drag=null;this.config=null;this.redraw()}],['pointerleave',()=>{if(this.tip)this.tip.hidden=true}]])this.host.addEventListener(k,f)
   this.redraw()
  }
  componentDidUpdate(){this.redraw()}
- componentWillUnmount(){clearInterval(this.playback);this.resize.disconnect();cancelAnimationFrame(this.frame);this.cancel()}
+ componentWillUnmount(){document.removeEventListener("keydown",this.shortcuts,true);clearInterval(this.playback);this.resize.disconnect();cancelAnimationFrame(this.frame);this.cancel()}
  cancel(){cancelAnimationFrame(this.tween)}
  redraw(){if(this.frame)return;this.frame=requestAnimationFrame(()=>{this.frame=0;if(this.canvas)this.draw()})}
  hit(e){let r=this.canvas.getBoundingClientRect(),best=13,result
@@ -74,7 +126,7 @@ window.FableSky=class extends React.Component{
    this.redraw();if(t<1)this.tween=requestAnimationFrame(step)
   };step(start)
  }
- reset(mode=this.state.mode){this.cancel();this.cam=empty();this.setState({mode,query:''});this.props.app.setState({inspector:false,peek:''})}
+ reset(mode=this.state.mode){this.cancel();if(mode!==this.state.mode){this.undo=[];this.redo=[]}this.cam=empty();this.setState({mode,move:this.state.move&&mode<4,query:''});this.props.app.setState({inspector:false,peek:''})}
  layout(){
   const {index}=this.props,s=this.state
   if(this.index===index&&this.config===s)return
@@ -114,6 +166,11 @@ window.FableSky=class extends React.Component{
     a.x+=dx*k;a.y+=dy*k;b.x-=dx*k;b.y-=dy*k
    }
   }
+  const positions=this.positions()
+  for(const p of this.points){
+   const xyz=positions[p.id]
+   if(Array.isArray(xyz)&&xyz.length===3&&xyz.every(Number.isFinite))[p.x,p.y,p.z]=xyz
+  }
   this.centers=centers
  }
  draw(){
@@ -124,10 +181,10 @@ window.FableSky=class extends React.Component{
   if(canvas.width!==Math.round(W*ratio)||canvas.height!==Math.round(D*ratio)){canvas.width=Math.round(W*ratio);canvas.height=Math.round(D*ratio)}
   c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,W,D)
   const cx=W*(preview?.72:.5)+cam.p,cy=D*.5+cam.q,scale=(preview?Math.min(W*.235,D*.81):Math.min(W*.34,D*.44))*cam.zoom*s.density/100
-  const ax=Math.sin(cam.rx),bx=Math.cos(cam.rx),ay=Math.sin(cam.ry),by=Math.cos(cam.ry)
+  this.scale=scale;const ax=Math.sin(cam.rx),bx=Math.cos(cam.rx),ay=Math.sin(cam.ry),by=Math.cos(cam.ry)
   const project=n=>{
    let x=n.x-cam.x,y=n.y-cam.y,z=n.z-cam.z,u=z*bx-x*ax,h=y*ay+u*by
-   const k=s.mode===3?1:3.6/(3.6-h)
+   const k=s.mode===3?1:3.6/Math.max(.4,3.6-h)
    n.X=cx+(x*bx+z*ax)*k*scale;n.Y=cy+(y*by-u*ay)*k*scale;n.k=k
   }
   const glow=(x,y,r,color,alpha)=>{
@@ -192,6 +249,7 @@ window.FableSky=class extends React.Component{
   const dates=[...new Set(all.map(n=>n.date).filter(Number.isFinite))].sort((a,b)=>a-b)
   this.groups=[...new Set(all.map(n=>n.cluster))]
   this.filtered=all.filter(n=>!s.hidden.includes(n.cluster)&&(!s.important||index.adj.get(n.id).length>=2)&&(s.until===''||Number.isFinite(n.date)&&n.date<=+s.until))
+  const canMove=!preview&&!app.state.safe&&s.mode<4
   const stage=H('div',{className:'sky-stage',ref:this.setHost,onContextMenu:e=>e.preventDefault()},s.mode<4&&H('canvas',{ref:this.setCanvas,'aria-label':'Пространство знаний'}),
    !preview&&H('div',{className:'sky-tip',hidden:true,ref:t=>this.tip=t}),
    !preview&&s.mode<4&&H('div',{className:'sky-dock'},btn('−',()=>this.zoom(.78)),btn('+',()=>this.zoom(1.28)),btn(ic('maximize'),()=>this.reset(),'',{title:'Вписать'}),btn(ic('orbit'),()=>{if(this.props.selected)this.focus(this.props.selected);else this.reset()},'',{title:'Центрировать'})),
@@ -201,6 +259,13 @@ window.FableSky=class extends React.Component{
   return H('section',{className:'fx-stack sky'},
    H('div',{className:'sky-tools fx-row'},
     field('Вид',s.mode,modes.map((m,i)=>[i,m]),v=>this.reset(+v)),
+    canMove&&H('div',{className:'sky-move'},
+     btn('Камера',()=>this.setState({move:false}),!s.move?'chosen':'',{'aria-pressed':!s.move}),
+     btn('Двигать точки',()=>this.setState({move:true}),s.move?'chosen':'',{'aria-pressed':s.move})),
+    canMove&&s.move&&H('div',{className:'sky-move'},
+     btn('↶',()=>this.history(false),'',{disabled:!this.undo.length,title:'Отменить перемещение'}),
+     btn('↷',()=>this.history(true),'',{disabled:!this.redo.length,title:'Повторить перемещение'}),
+     btn('Авто',()=>this.commit({}),'',{disabled:!Object.keys(this.positions()).length,title:'Вернуть автоматическую раскладку'})),
     H('input',{value:s.query,placeholder:'Найти объект',onChange:e=>this.setState({query:e.target.value,controls:false}),onKeyDown:e=>{if(e.key==='Enter'&&this.hits.length)this.focus(this.hits[0].id)}}),
     btn(ic('sliders-horizontal'),()=>this.setState({controls:!s.controls,query:''}),s.controls?'chosen':'',{title:'Параметры графа'}),
     btn(ic('maximize'),()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('.workspace').requestFullscreen().catch(()=>app.setState({zen:true})),'',{title:'Полный экран'}),
@@ -228,7 +293,7 @@ window.FableSky=class extends React.Component{
     H('input',{type:'range',min:0,max:dates.length-1,value:dates.indexOf(+s.until),'aria-label':'События до даты',onChange:e=>this.setState({until:String(dates[e.target.value])})}),
     H('small',null,app.dateLabel(all.find(n=>n.date===+s.until)?.e||{})),
     btn('Все даты',()=>{clearInterval(this.playback);this.setState({until:'',playing:false})})),
-   s.mode<4&&H('small',{className:'sky-hint'},s.mode===3?'Перетаскивание — сдвиг · Колесо — масштаб':'Вращайте мышью · Shift — сдвиг · Колесо — масштаб · Выберите звезду'))
+   s.mode<4&&H('small',{className:'sky-hint'},s.move?'Перетащите звезду · Фон управляет камерой · Ctrl+Z отменяет сдвиг':s.mode===3?'Перетаскивание — сдвиг · Колесо — масштаб':'Вращайте мышью · Shift — сдвиг · Колесо — масштаб · Выберите звезду'))
  }
 }
 })()
