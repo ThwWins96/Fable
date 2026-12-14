@@ -1,0 +1,52 @@
+:root{--raised:#f6f7fd;--hover:#eeedfa;--purple:#6244c8;--lav:#ece8ff;--line:#dedfeb;--surface:#f6f7fb;--sub:#686884}
+:root[data-theme=dark]{--bg:#10121e;--surface:#0c0e19;--raised:#191c2c;--hover:#22263a;--line:#292d43;--muted:#a5aec9;--sub:#8d98b7;--ink:#ecedf9;--purple:#b9a6ff;--lav:#2a2549}
+.fx{--unit:36px;line-height:1.48;font-family:"Segoe UI",sans-serif;letter-spacing:.01em}
+.fx.compact{--unit:29px;font-size:12px}
+.fx *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.fx-nav,.fx-stack,.fx-folders{display:flex;flex-direction:column;min-height:0;min-width:0}
+.fx-stack{flex:1;overflow:hidden}
+.fx-nav{width:214px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:14px 13px;gap:4px;overflow:auto}
+.fx-nav.mini{width:64px;padding-inline:10px;align-items:center}
+.fx-brand,.fx-row,.fx-route,.fx-head,.fx-btn,.fx-world,.fx-crumb{display:flex;align-items:center;gap:9px;min-width:0}
+.fx-brand{height:38px;flex:none;padding:0 5px;margin-bottom:12px;color:var(--purple)}
+.fx-brand b{font:600 25px Georgia;color:var(--ink);letter-spacing:-.04em;flex:1}
+.fx-world{border:1px solid var(--line);padding:9px;background:var(--raised);border-radius:9px;margin:0 0 16px;position:relative}
+.fx-world select{width:100%;min-width:0;background:transparent;border:none;text-overflow:ellipsis;cursor:pointer}
+.fx option{background:var(--bg);color:var(--ink)}
+.mini .fx-world select{position:absolute;inset:0;opacity:0}
+.fx svg{flex:none}
+.fx-nav .fx-route,.fx .fx-btn{min-height:var(--unit);border-radius:7px;padding:0 11px;flex:none;color:var(--muted);font-weight:500;white-space:nowrap}
+.fx .fx-route{gap:12px}
+.fx-route.split{margin-top:14px}
+.fx-nav .fx-route:last-of-type{margin-top:auto}
+.fx-status{display:block;padding:8px;color:var(--sub);font-size:11px}
+.fx .fx-btn:hover,.fx .fx-route:hover{color:var(--ink);background:var(--hover)}
+.fx .chosen,.fx .fx-btn.chosen,.fx .fx-route.chosen{background:var(--lav);color:var(--purple)}
+.fx-head{border-bottom:1px solid var(--line);padding:9px 18px;gap:5px;flex:none;z-index:3;background:var(--bg)}
+.fx-head .fx-btn:not(.finder,.mode){padding:6px}
+.fx-head .rev svg{transform:rotate(180deg)}
+.fx-crumb{overflow:hidden;white-space:nowrap;flex:1;margin:0 10px;font-weight:600}
+.fx-crumb span,.fx-crumb strong{color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.fx .finder{background:var(--surface);border:1px solid var(--line);width:clamp(140px,18vw,300px);margin-right:8px}
+.finder kbd{margin-left:auto;color:var(--sub);font:11px inherit}
+.fx .btn{border-radius:7px;min-height:var(--unit)}
+.fx .btn.primary,[data-theme=dark] .fx .btn.primary{background:#7555df;color:#fff;border:1px solid #937bf1;box-shadow:0 2px 8px #39278326}
+.fx .btn.primary:hover{background:#8567ec}
+.fx-row{flex-wrap:wrap}
+.fx-sub{padding:6px 18px;border-bottom:1px solid var(--line);flex:none}
+.fx .view{padding:18px}
+.fx .view-heading{margin-bottom:14px}
+.fx .view-heading h1,.fx h1{font-size:23px;letter-spacing:-.03em}
+.fx .inspector,.fx-panel{position:absolute;right:0;top:0;bottom:0;z-index:30;background:var(--surface);width:min(370px,99vw);box-shadow:-8px 0 30px #0002;border-left:1px solid var(--line)}
+.fx-shade{position:fixed;inset:0;background:#06071888;z-index:42;display:flex;align-items:flex-start;justify-content:center}
+.fx .fx-folders{height:100%;position:absolute;left:0;top:0;width:min(320px,95vw);background:var(--surface);padding:15px}
+.fx .warn{color:#f88080}
+@media(max-width:1050px){.fx .mode span,.fx .finder kbd{display:none}.fx .finder{width:auto}.fx-nav{width:180px}}
+@media(max-width:760px){
+.fx-nav{position:fixed;inset:0 auto 0 0;width:235px;z-index:40;box-shadow:0 0 30px #0008}
+.fx-head{padding:6px;gap:1px;overflow:auto}.fx-head .fx-btn,.fx-head .btn,.fx-head .icon-btn{padding:5px;min-height:31px}
+.fx .finder span,.fx-crumb span,.fx-crumb svg,.fx-crumb strong{display:none}.fx-crumb{margin:0 2px;min-width:0}
+.fx .view{padding:10px}.fx .view-heading{flex-wrap:wrap;gap:5px}.fx .view-heading h1{font-size:18px}.fx .fx-sub{padding:4px 8px}
+}
+@media(prefers-reduced-motion:reduce){.fx *{transition:none!important;animation:none!important}}
+@media print{.fx-head,.fx-nav,.fx-panel{display:none}}

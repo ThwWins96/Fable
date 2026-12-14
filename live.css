@@ -1,0 +1,40 @@
+.live-grid{display:grid;grid-template-columns:minmax(210px,22%) 1fr minmax(235px,24%);flex:1;min-height:0}
+.live-grid section{padding:20px;overflow:auto;min-width:0}
+.live-grid section:nth-child(2){font-size:16px;line-height:1.7;padding:3vw}
+.live-grid section:nth-child(2) h1{margin:32px 0 16px}
+.live-grid section:not(:nth-child(2)){background:var(--surface)}
+.live .fx-btn{white-space:normal;text-align:left}
+.live .fx-sub strong{flex:1}
+.live label,.live h2,.live .fx-box{display:block;margin:12px 0;font-weight:500}
+.live textarea{min-height:100px;line-height:1.5;font-weight:normal}
+.live .log textarea{min-height:130px}
+.live-grid .fx-row{flex-wrap:nowrap;gap:0}
+.live-grid .fx-row .fx-btn:last-child{flex:1}
+.fx .sb-head>div:first-child,.fx .sb-warning{display:none}
+.fx .sb-head{padding:6px 12px;min-height:0}
+.fx .sb-head-actions{width:100%;justify-content:flex-start}
+.fx .sb-save{margin-left:auto}
+@media(max-width:840px){
+.live-grid{display:flex;flex-direction:column;overflow:auto}
+.live-grid section{overflow:visible}
+.live-grid section:nth-child(2){order:-1}
+.live .fx-sub strong{display:none}
+}
+.fx-abilities{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;font-size:10px;color:var(--muted)}
+.fx-abilities div{background:var(--raised);border-radius:6px;padding:6px 0}
+.fx-abilities b{display:block;color:var(--ink);font-size:14px}
+.fx .sb-number{flex:none}
+.fx .sb .sb-primary{background:#7354d6;color:white;border-color:#9075eb}
+.fx .sb .sb-header{min-height:0}
+.fx .sb-head{margin:0 0 8px}
+.fx .sb{padding:10px}
+.fx .fx-head .mode.chosen{border:1px solid var(--purple)}
+.fx.compact .fx-line{padding-block:5px}
+.fx.compact .fx-scroll{padding:14px}
+.fx.compact .fx-card,.fx.compact .fx-box{padding:11px}
+.fx.compact .fx-nav{gap:2px}
+.fx.compact .view,.fx.compact .fx-sub{padding-block:6px}
+.fx .fx-btn:disabled{cursor:default}
+.fx .fx-nav .fx-status{white-space:nowrap}
+.fx .fx-panel .fx-body .fx-copy{font-weight:400}
+@media(max-width:760px){.fx-head .fx-crumb{display:none}.fx-head{justify-content:space-between}.fx .fx-head .finder{margin-right:0}.fx-panel .fx-body{padding:14px}}

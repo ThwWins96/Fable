@@ -1,0 +1,32 @@
+.fx-scroll,.fx-body,.fx-hits{min-height:0;overflow:auto;flex:1}
+.fx-scroll{padding:clamp(16px,3vw,46px)}
+.fx-scroll h1,.fx-panel h2{margin:0 0 14px}
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px}
+.fx-card,.fx-search,.fx-box{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:18px;text-align:left;overflow-wrap:anywhere}
+.fx-card:hover,.fx .fx-line:hover,.fx-hits button:hover{background:var(--hover);border-color:var(--purple)}
+.fx-card b{display:block;margin:7px 0;font-size:15px}
+.fx-card p,.fx .fx-body p{color:var(--muted)}
+.fx .fx-panel{display:flex;flex-direction:column}
+.fx-panel>.fx-row{border-bottom:1px solid var(--line);padding:9px}
+.fx-body{padding:18px;overflow-wrap:anywhere}
+.fx-body h2{margin-bottom:4px;line-height:1.18}
+.fx-body>.fx-row,.fx-body details,.fx-body label,.fx-copy{margin:14px 0;display:block}
+.fx-body>.fx-row{display:flex}
+.fx-body summary{color:var(--purple);cursor:pointer}
+.fx-copy{line-height:1.65;white-space:pre-wrap}
+.fx .fx-term{display:inline;white-space:normal;min-height:0;border-radius:2px;font:inherit;padding:0;color:var(--purple);border-bottom:1px dotted}
+.fx .fx-term.explicit{border-bottom-style:solid}
+.fx .link-wrap{display:inline;position:relative}
+.fx .hover-card{z-index:50;white-space:normal;text-align:left;overflow-wrap:anywhere;pointer-events:none}
+.fx .fx-line,.fx-hits button{display:flex;align-items:center;text-align:left;padding:10px 4px;width:100%;gap:10px;border-bottom:1px solid var(--line);font-size:13px}
+.fx-line span{flex:1;min-width:0;overflow-wrap:anywhere}
+.fx-line small{max-width:42%}
+.fx-panel small,.fx-scroll small,.fx-search small{color:var(--muted);font-size:11px}
+.fx h4{color:var(--purple);margin:18px 0 6px;font-size:12px;font-weight:600}
+.fx-search{margin:7vh auto 0;width:min(630px,96vw);max-height:82dvh;display:flex;flex-direction:column;background:var(--bg);box-shadow:0 12px 80px #0004}
+.fx-search input{flex:1;font-size:15px}
+.fx-hits button{display:block;padding:9px}
+.fx-hits small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx mark{color:var(--purple);background:var(--lav);font-weight:700}
+.fx-body textarea,.fx-body input:not([type=checkbox]),.fx-field{display:block;border-radius:7px;padding:10px;background:var(--bg);color:var(--ink);width:100%;margin-top:5px;border:1px solid var(--line);resize:vertical}
+.fx-body textarea{min-height:74px}

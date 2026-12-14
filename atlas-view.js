@@ -87,7 +87,7 @@
         h('p',null,[selected.r.continent,selected.r.state].filter(Boolean).join(' · ')),h('p',null,selected.e.summary),
         (!selected.p||selected.uncertain)&&h('p',null,selected.p?'Примерная позиция · требуется сверка':'Позиция не задана'),
         selected.e.image&&h('img',{src:selected.e.image,alt:selected.e.name}),
-        btn('Открыть статью',()=>app.open(selected.e.id)),
+        btn('Инспектор',()=>app.select(selected.e.id)),
         all.filter(e=>selected.r.parent&&(e.tarrusKey||e.name)===selected.r.parent||related.has(e.id)).map(e=>btn(e.name,()=>app.open(e.id),{key:e.id})),
         children.filter(m=>m.anchor===selected.e.id).map(m=>btn(m.name,()=>app.openMap(m.id),{key:m.id})),
         edit&&selected.p&&btn('Убрать с карты',()=>app.removeMapPin(selected.e,map.id)),

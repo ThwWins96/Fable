@@ -11,6 +11,10 @@ const num=(x,def,min,max)=>typeof x==='number'&&Number.isFinite(x)?Math.min(max,
 const opts=(obj,val)=>Object.entries(obj).map(([k,v])=>'<option value="'+esc(k)+'"'+(k===val?' selected':'')+'>'+esc(v)+'</option>').join('');
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const clone=x=>JSON.parse(JSON.stringify(x));
+
+const storageKey=world=>!world||world==='tarrus-canon-v1'?KEY:'fable.board.'+world;
+const journalKeys=['participants','locations','npcs','terms','documents','tasks','events','decisions','effects','recap','threads','feedback','notes','source'];
+const journal=j=>({...Object.fromEntries(journalKeys.map(k=>[k,str(j?.[k])])),finished:j?.finished===true,pins:Array.isArray(j?.pins)?j.pins.filter(x=>typeof x==='string').slice(0,200):[]});
 function normalize(data){
  if(!data||data.format!==FORMAT||!Array.isArray(data.sessions)||data.sessions.length>100)throw Error('Неверный формат: ожидается tarrus-sessions-v1 (до 100 сессий).');
  const sessionIds=new Set();
@@ -19,7 +23,7 @@ function normalize(data){
   const ids=new Map(), used=new Set();
   const nodes=s.nodes.map(n=>{
    if(!n||typeof n.id!=='string'||!n.id||ids.has(n.id))throw Error('Блоки должны иметь уникальные идентификаторы.');
-   const id=uid();ids.set(n.id,id);
+   const id=/^[a-zA-Z0-9_-]{1,140}$/.test(n.id)?n.id:uid();ids.set(n.id,id);
    return {id,title:str(n.title,160)||'Новый блок',type:own(types,n.type)?n.type:'scene',status:own(statuses,n.status)?n.status:'draft',text:str(n.text),notes:str(n.notes),x:num(n.x,100,-LIMIT,LIMIT),y:num(n.y,100,-LIMIT,LIMIT)};
   });
   const edges=[];
@@ -27,37 +31,41 @@ function normalize(data){
    if(!e||!ids.has(e.from)||!ids.has(e.to)||e.from===e.to)throw Error('Связь ссылается на отсутствующий блок или на себя.');
    const from=ids.get(e.from),to=ids.get(e.to), label=str(e.label,160),pair=from+'|'+to+'|'+label;
    if(used.has(pair))continue;used.add(pair);
-   edges.push({id:uid(),from,to,label,notes:str(e.notes)});
+   const edgeId=/^[a-zA-Z0-9_-]{1,140}$/.test(e.id||'')&&!edges.some(edge=>edge.id===e.id)?e.id:uid();
+    edges.push({id:edgeId,from,to,label,notes:str(e.notes)});
   }
   let id=typeof s.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(s.id)&&!sessionIds.has(s.id)?s.id:uid();sessionIds.add(id);
-  return {id,title:str(s.title,160)||'Новая сессия',description:str(s.description),notes:str(s.notes),nodes,edges,view:{x:num(s.view?.x,60,-100000,100000),y:num(s.view?.y,60,-100000,100000),z:num(s.view?.z,1,.12,2.5)}};
+  return {id,journal:journal(s.journal),current:ids.get(s.current)||'',title:str(s.title,160)||'Новая сессия',description:str(s.description),notes:str(s.notes),nodes,edges,view:{x:num(s.view?.x,60,-100000,100000),y:num(s.view?.y,60,-100000,100000),z:num(s.view?.z,1,.12,2.5)}};
  });
- return {format:FORMAT,sessions,activeId:sessions.some(s=>s.id===data.activeId)?data.activeId:sessions[0]?.id||null};
+ return {format:FORMAT,sessions,last:str(data.last,500),activeId:sessions.some(s=>s.id===data.activeId)?data.activeId:sessions[0]?.id||null};
 }
-function blank(title='Новая сессия'){return{id:uid(),title,description:'',notes:'',nodes:[],edges:[],view:{x:60,y:60,z:1}}}
-function load(){
- try{const raw=localStorage.getItem(KEY);if(!raw)return{format:FORMAT,sessions:[blank()],activeId:null};return normalize(JSON.parse(raw));}
+function blank(title='Новая сессия'){return{id:uid(),title,journal:journal(),description:'',notes:'',nodes:[],edges:[],view:{x:60,y:60,z:1}}}
+function load(world){
+ try{const raw=localStorage.getItem(storageKey(world));if(!raw)return{format:FORMAT,sessions:[],activeId:null};return normalize(JSON.parse(raw));}
  catch(e){return{format:FORMAT,sessions:[],activeId:null,loadError:'Не удалось прочитать сохранение. Импортируйте резервную копию; старое сохранение не перезаписано.'}}
 }
+app.normalize=normalize;app.key=storageKey;app.read=load;
 let destroy=()=>{},resume=null;
 app.disposeSessions=()=>destroy();
 app.renderSessions=(root,options={})=>{
  destroy();
- let state=load(), selected=null, edgeId=null, connectFrom=null, query='', history=[], future=[], mode='board', dirty=false, storageBlocked=!!state.loadError;
+ let state=load(options.worldId), selected=null, edgeId=null, connectFrom=null, query='', history=[], future=[], mode='board', dirty=false, storageBlocked=!!state.loadError;
  if(!state.activeId)state.activeId=state.sessions[0]?.id||null;
  const current=()=>state.sessions.find(s=>s.id===state.activeId);
+ if(options.focus&&state.sessions.some(s=>s.id===options.focus.sid)){state.activeId=options.focus.sid;selected=options.focus.nid||null;options.onFocused?.();}else if(current()?.current)selected=current().current;
  if(resume&&current()?.id===resume.session){selected=current().nodes[resume.index]?.id||null;}resume=null;
  const getNode=id=>current()?.nodes.find(n=>n.id===id);
  const getEdge=id=>current()?.edges.find(e=>e.id===id);
  const controller=new AbortController(), signal=controller.signal;
  const listen=(el,name,fn,options={})=>el.addEventListener(name,fn,{...options,signal});
- root.innerHTML='<section class="sb" aria-label="Редактор сессий"><header class="sb-head"><div><div class="sb-kicker">FABLE / ИНСТРУМЕНТ МАСТЕРА</div><h1>Сессии</h1><p>Свободная доска сцен, решений и сюжетных переходов.</p></div><div class="sb-head-actions"><button type="button" data-act="import">Импорт JSON</button><button type="button" data-act="exportAll">Резервная копия</button><span class="sb-save" role="status" id="sb-save"></span></div></header><div class="sb-warning">Локальная мастерская: данные хранятся в этом браузере, не в GitHub и не в облаке. Это не парольная защита — не пользуйтесь общим профилем браузера для закрытых заметок. Регулярно сохраняйте резервную копию.</div><div class="sb-shell"><aside class="sb-sidebar"><div class="sb-panel-heading"><h2>Сессии</h2><button type="button" class="sb-primary" data-act="newSession" aria-label="Создать сессию">＋</button></div><div id="sb-sessions"></div><div class="sb-session-tools"><button type="button" data-act="sessionUp" title="Переместить сессию вверх">↑</button><button type="button" data-act="sessionDown" title="Переместить сессию вниз">↓</button><button type="button" data-act="duplicateSession">Копия</button><button type="button" data-act="exportSession">Экспорт</button><button type="button" data-act="deleteSession" class="sb-danger">Удалить</button></div><div class="sb-panel-heading"><h2>Блоки</h2><span id="sb-count"></span></div><input id="sb-search" placeholder="Поиск по блокам" aria-label="Поиск по блокам"><div id="sb-outline"></div></aside><div class="sb-center"><div class="sb-titlebar"><input id="sb-title" aria-label="Название текущей сессии" placeholder="Название сессии" maxlength="160"><div id="sb-meta"></div></div><div class="sb-toolbar"><select id="sb-type" aria-label="Тип нового блока">'+opts(types,'scene')+'</select><button type="button" class="sb-primary" data-act="add">＋ Блок</button><button type="button" data-act="connect" id="sb-connect">↗ Связь</button><button type="button" data-act="undo" title="Отменить (Ctrl+Z)">↶</button><button type="button" data-act="redo" title="Повторить">↷</button><select id="sb-layout" aria-label="Вариант расположения блоков">'+window.FableViews.layouts.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('')+'</select><button type="button" data-act="layout">Упорядочить</button><button type="button" data-act="fit">Вписать</button><button type="button" data-act="toggleMode" id="sb-mode">Список</button></div><div class="sb-canvas" id="sb-canvas" tabindex="0" aria-label="Сюжетная доска. Перетаскивайте заголовки блоков, свободную область — для перемещения камеры."><div id="sb-world" class="sb-world"><svg id="sb-lines" class="sb-lines" xmlns="http://www.w3.org/2000/svg" aria-label="Связи блоков"><defs><marker id="sb-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="currentColor"/></marker></defs><g id="sb-edges"></g></svg><div id="sb-nodes"></div></div><div class="sb-empty" id="sb-empty"><strong>Начните с первого блока</strong><p>Создайте сцену или импортируйте готовую сессию.</p><button type="button" class="sb-primary" data-act="add">＋ Создать блок</button></div><div class="sb-zoom"><button type="button" data-act="zoomOut" aria-label="Уменьшить">−</button><output id="sb-zoom">100%</output><button type="button" data-act="zoomIn" aria-label="Увеличить">＋</button></div></div><div id="sb-list" class="sb-list" hidden></div><div class="sb-footer" id="sb-hint">Перетаскивайте блоки за заголовок · Пустое поле — перемещение · Колесо — масштаб · ↗ — связь</div></div><aside class="sb-inspector"><div class="sb-panel-heading"><h2>Свойства</h2><button type="button" data-act="sessionInfo">Сессия</button></div><div id="sb-inspector"></div></aside></div><input hidden type="file" id="sb-file" accept=".json,application/json"></section>';
+ root.innerHTML='<section class="sb" aria-label="Редактор сессий"><header class="sb-head"><div><div class="sb-kicker">FABLE / ИНСТРУМЕНТ МАСТЕРА</div><h1>Сессии</h1><p>Свободная доска сцен, решений и сюжетных переходов.</p></div><div class="sb-head-actions"><button type="button" data-act="inspect">Инспектор</button><button type="button" data-act="import">Импорт JSON</button><button type="button" data-act="exportAll">Резервная копия</button><span class="sb-save" role="status" id="sb-save"></span></div></header><div class="sb-warning">Локальная мастерская: данные хранятся в этом браузере, не в GitHub и не в облаке. Это не парольная защита — не пользуйтесь общим профилем браузера для закрытых заметок. Регулярно сохраняйте резервную копию.</div><div class="sb-shell"><aside class="sb-sidebar"><div class="sb-panel-heading"><h2>Сессии</h2><button type="button" class="sb-primary" data-act="newSession" aria-label="Создать сессию">＋</button></div><div id="sb-sessions"></div><div class="sb-session-tools"><button type="button" data-act="sessionUp" title="Переместить сессию вверх">↑</button><button type="button" data-act="sessionDown" title="Переместить сессию вниз">↓</button><button type="button" data-act="duplicateSession">Копия</button><button type="button" data-act="exportSession">Экспорт</button><button type="button" data-act="deleteSession" class="sb-danger">Удалить</button></div><div class="sb-panel-heading"><h2>Блоки</h2><span id="sb-count"></span></div><input id="sb-search" placeholder="Поиск по блокам" aria-label="Поиск по блокам"><div id="sb-outline"></div></aside><div class="sb-center"><div class="sb-titlebar"><input id="sb-title" aria-label="Название текущей сессии" placeholder="Название сессии" maxlength="160"><div id="sb-meta"></div></div><div class="sb-toolbar"><select id="sb-type" aria-label="Тип нового блока">'+opts(types,'scene')+'</select><button type="button" class="sb-primary" data-act="add">＋ Блок</button><button type="button" data-act="connect" id="sb-connect">↗ Связь</button><button type="button" data-act="undo" title="Отменить (Ctrl+Z)">↶</button><button type="button" data-act="redo" title="Повторить">↷</button><select id="sb-layout" aria-label="Вариант расположения блоков">'+window.FableViews.layouts.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('')+'</select><button type="button" data-act="layout">Упорядочить</button><button type="button" data-act="fit">Вписать</button><button type="button" data-act="toggleMode" id="sb-mode">Список</button></div><div class="sb-canvas" id="sb-canvas" tabindex="0" aria-label="Сюжетная доска. Перетаскивайте заголовки блоков, свободную область — для перемещения камеры."><div id="sb-world" class="sb-world"><svg id="sb-lines" class="sb-lines" xmlns="http://www.w3.org/2000/svg" aria-label="Связи блоков"><defs><marker id="sb-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="currentColor"/></marker></defs><g id="sb-edges"></g></svg><div id="sb-nodes"></div></div><div class="sb-empty" id="sb-empty"><strong>Начните с первого блока</strong><p>Создайте сцену или импортируйте готовую сессию.</p></div><div class="sb-zoom"><button type="button" data-act="zoomOut" aria-label="Уменьшить">−</button><output id="sb-zoom">100%</output><button type="button" data-act="zoomIn" aria-label="Увеличить">＋</button></div></div><div id="sb-list" class="sb-list" hidden></div><div class="sb-footer" id="sb-hint">Перетаскивайте блоки за заголовок · Пустое поле — перемещение · Колесо — масштаб · ↗ — связь</div></div><aside class="sb-inspector"><div class="sb-panel-heading"><h2>Свойства</h2><button type="button" data-act="sessionInfo">Сессия</button></div><div id="sb-inspector"></div></aside></div><input hidden type="file" id="sb-file" accept=".json,application/json"></section>';
  const $=id=>root.querySelector('#sb-'+id);
  const board=$('canvas'),world=$('world'),nodeLayer=$('nodes'),edgeLayer=$('edges');
  function info(msg){$('save').textContent=msg;}
  function save(){
   if(storageBlocked){info('Старое сохранение защищено. Экспортируйте новый план.');return;}
-  try{localStorage.setItem(KEY,JSON.stringify(state));dirty=false;info('Сохранено в браузере');}
+  try{if(selected&&getNode(selected)){current().current=selected;state.last=FableStudio.sceneId(current().id,selected);}
+   localStorage.setItem(storageKey(options.worldId),JSON.stringify(state));dirty=false;info('Сохранено в браузере');}
   catch(e){dirty=true;info('Не сохранено — экспортируйте JSON');}
  }
  function snapshot(){history.push(clone(state));if(history.length>60)history.shift();future=[];dirty=true;}
@@ -113,7 +121,7 @@ app.renderSessions=(root,options={})=>{
  }
  function selectNode(id,jump=false){
   if(connectFrom&&connectFrom!==id){createEdge(connectFrom,id);return;}
-  selected=id;edgeId=null;render();if(jump&&mode==='board')center(id);
+  selected=id;edgeId=null;render();save();if(jump&&mode==='board')center(id);
  }
  function createEdge(from,to){
   const s=current();if(!s||!getNode(from)||!getNode(to)||from===to)return;
@@ -140,6 +148,7 @@ app.renderSessions=(root,options={})=>{
  }
  function act(a){
   const s=current(),n=getNode(selected),e=getEdge(edgeId);
+  if(a==='inspect'&&s){save();options.onInspect?.(n?FableStudio.sceneId(s.id,n.id):'session:'+s.id);}
   if(a==='newSession'){if(state.sessions.length>=100)return info('Достигнут предел 100 сессий.');const fresh=blank('Сессия '+(state.sessions.length+1));change(()=>{state.sessions.push(fresh);state.activeId=fresh.id;selected=edgeId=connectFrom=null;});$('title').focus();$('title').select();}
   if(a==='duplicateSession'&&s){if(state.sessions.length>=100)return info('Достигнут предел 100 сессий.');const copy=clone(s);copy.id=uid();copy.title=(s.title+' — копия').slice(0,160);change(()=>{state.sessions.push(copy);state.activeId=copy.id;selected=edgeId=connectFrom=null;});}
   if(a==='deleteSession'&&s&&confirm('Удалить сессию «'+s.title+'»? Экспортируйте резервную копию при необходимости.'))change(()=>{state.sessions=state.sessions.filter(x=>x.id!==s.id);state.activeId=state.sessions[0]?.id||null;selected=edgeId=connectFrom=null;});
@@ -232,7 +241,7 @@ app.renderSessions=(root,options={})=>{
   if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='y'){ev.preventDefault();undo(true);return;}
   if(ev.altKey&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key)&&getNode(selected)){ev.preventDefault();const n=getNode(selected);change(()=>{n.x=num(n.x+(ev.key==='ArrowRight'?20:ev.key==='ArrowLeft'?-20:0),0,-LIMIT,LIMIT);n.y=num(n.y+(ev.key==='ArrowDown'?20:ev.key==='ArrowUp'?-20:0),0,-LIMIT,LIMIT);});}
  });
- render();info(state.loadError||'Локальное сохранение готово');if(!storageBlocked)save();
+ render();if(options.focus?.nid&&selected)center(selected);info(state.loadError||'Локальное сохранение готово');if(!storageBlocked&&options.focus)save();
  destroy=()=>{controller.abort();if(dirty)save();destroy=()=>{};};
 };
 app.View=class extends window.React.Component{
